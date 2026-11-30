@@ -2136,7 +2136,7 @@ namespace Backend.Services.Implementations
             }
 
         }
-        public async Task<byte[]> GenerateMandiWisePdfAsync(int MandiId, int PlotTypeId, string PlotNo, string PlotSize, bool isSold)
+        public async Task<byte[]> GenerateMandiWisePdfAsync(int MandiId, int PlotTypeId, string PlotNo, string PlotSize, bool isSold, string headerName)
         {
             try
             {
@@ -2336,7 +2336,7 @@ namespace Backend.Services.Implementations
                     rateofinterst = "12";
                 }
 
-                html = html.Replace("{{header}}", "Mandi Wise Property Report")
+                html = html.Replace("{{header}}", headerName)
                     .Replace("{{propertyInfo.allotteeCode}}", response.Data?.PropertyCode ?? "")
                     .Replace("{{propertyInfo.nameOfAllottee}}", response.Data?.BidderName ?? "")
                     .Replace("{{propertyInfo.fatherOrHusbandName}}", response.Data?.FatherOrHusbandName ?? "")
@@ -2650,8 +2650,7 @@ namespace Backend.Services.Implementations
                     alloverAmountString = $"<p>Total Pending Amount (In ₹): <span class=\"fw-bold\">₹{alloverpendingAmount:N2}</span></p>";
                 }
 
-              html = html.Replace("{{header}}", "Mandi Wise Property Report")
-                    .Replace("{{propertyInfo.allotteeCode}}", response.Data?.PropertyCode ?? "")
+              html = html.Replace("{{propertyInfo.allotteeCode}}", response.Data?.PropertyCode ?? "")
                     .Replace("{{propertyInfo.nameOfAllottee}}", response.Data?.BidderName ?? "")
                     .Replace("{{propertyInfo.fatherOrHusbandName}}", response.Data?.FatherOrHusbandName ?? "")
                     .Replace("{{propertyInfo.auctionDate}}", response.Data?.AuctionDate?.ToString("dd-MM-yyyy") ?? "")
