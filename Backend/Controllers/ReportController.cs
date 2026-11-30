@@ -2,6 +2,7 @@ using Backend.Services.Implementations;
 using Backend.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace Backend.Controllers
 {
@@ -182,16 +183,29 @@ namespace Backend.Controllers
 
 
         [HttpGet("GetPdfReport")]
-        public async Task<IActionResult> GetPdfReportPlotwise(int MandiId, int PlotTypeId, string PlotNo, string PlotSize, bool isSold)
+        public async Task<IActionResult> GetPdfReportPlotwise(int MandiId, int PlotTypeId, string PlotNo, string PlotSize, bool isSold,int headerId)
         {
             try
             {
-                var pdfBytes = await _service.GenerateMandiWisePdfAsync(MandiId, PlotTypeId, PlotNo, PlotSize, isSold);
+                string headerName = string.Empty;
+                if (headerId == 1)
+                {
+                    headerName = "Plot Wise Consolidate Details";
+                }
+                if (headerId == 2)
+                {
+                    headerName = "Mandi Wise Allotment Details";
+                }
+                if (headerId == 3)
+                {
+                    headerName = "Property Details";
+                }
+                var pdfBytes = await _service.GenerateMandiWisePdfAsync(MandiId, PlotTypeId, PlotNo, PlotSize, isSold, headerName);
 
                 return File(
                     pdfBytes,
                     "application/pdf",
-                    "MandiWiseAllotmentReport.pdf"
+                    $"{headerName}.pdf"
                 );
             }
             catch (Exception ex)
@@ -210,7 +224,7 @@ namespace Backend.Controllers
                 return File(
                     pdfBytes,
                     "application/pdf",
-                    "MandiWiseAllotmentReport.pdf"
+                    "PropertyDetails.pdf"
                 );
             }
             catch (Exception ex)

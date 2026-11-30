@@ -63,6 +63,7 @@ export class PlotWiseConsolidateDetails implements OnInit, OnDestroy {
   private selectedPlotMandiId: number | null = null;
   private selectedPlotTypeId: number | null = null;
   private selectedPlotSize = '';
+  private selectedHeaderId: number = 1;
   isDownloadingPlotPdf = false;
   plotDetail: any = null;
   headerTitle: string = 'Plot Wise Consolidate Details';
@@ -169,7 +170,8 @@ export class PlotWiseConsolidateDetails implements OnInit, OnDestroy {
         this.selectedPlotTypeId,
         this.selectedPlotNo,
         this.selectedPlotSize,
-        true
+        true,
+        this.selectedHeaderId
       )
       .pipe(
         takeUntil(this.destroy$),

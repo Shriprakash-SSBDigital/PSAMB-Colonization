@@ -17,7 +17,8 @@ export class PdfDownloadReusedComponent {
     plotTypeId: number,
     plotNo: string,
     plotSize: string,
-    isSold: boolean
+    isSold: boolean,
+    headerId: number
   ): Observable<void> {
 
     const params = new HttpParams()
@@ -25,7 +26,8 @@ export class PdfDownloadReusedComponent {
       .set('plotTypeId', plotTypeId)
       .set('plotNo', plotNo)
       .set('PlotSize', plotSize)
-      .set('isSold', isSold);
+      .set('isSold', isSold)
+      .set('headerId', headerId);
 
     return this.http.get(
       `${this.baseUrl}/Report/GetPdfReport`,

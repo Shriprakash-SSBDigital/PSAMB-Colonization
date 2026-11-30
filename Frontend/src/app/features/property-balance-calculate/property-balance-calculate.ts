@@ -45,6 +45,7 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
   balanceData: PropertyBalanceResponse | null = null;
   propertyDetails: any = null;
   private readonly defaultStateId = 1;
+  private selectedHeaderId: number = 3;
 
   constructor(
     private fb: FormBuilder,
@@ -916,7 +917,8 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
         Number(this.balanceForm.get('plotTypeId')?.value),
         String(this.balanceForm.get('plotNo')?.value ?? ''),
         String(this.balanceForm.get('plotSize')?.value ?? ''),
-        true
+        true,
+        this.selectedHeaderId
       )
       : this.pdfDownloadService.downloadPropertyDetailsPdf(propertyCode, true);
 
