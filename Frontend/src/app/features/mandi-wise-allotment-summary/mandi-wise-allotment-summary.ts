@@ -139,6 +139,7 @@ export class MandiWiseAllotmentSummary implements OnInit, OnDestroy {
   private selectedPlotMandiId: number | null = null;
   private selectedPlotTypeId: number | null = null;
   private selectedPlotSize = '';
+  private selectedHeaderId: number = 2;
   isDownloadingPlotPdf = false;
   allRows: PlotSummaryRow[] = [];
   filterForm: any;
@@ -1342,7 +1343,8 @@ export class MandiWiseAllotmentSummary implements OnInit, OnDestroy {
         this.selectedPlotTypeId,
         this.selectedPlotNo,
         this.selectedPlotSize,
-        true
+        true,
+        this.selectedHeaderId
       )
       .pipe(
         finalize(() => {
