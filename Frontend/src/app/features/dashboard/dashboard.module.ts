@@ -167,7 +167,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'transfer-property',
             canActivate: [RoleGuard],
-            data: { roles: ['User'] },
+            data: { roles: ['User', 'Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
             loadComponent: () =>
               import('../transfer-property/transfer-property')
                 .then((m) => m.TransferProperty),

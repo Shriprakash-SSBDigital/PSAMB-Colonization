@@ -140,7 +140,7 @@ applyFilter(): void {
   }
 
   viewDetails(property: TransferPropertyModel): void {
-    this.router.navigate(['/user-verification'], {
+    this.router.navigate(['/transfer-property'], {
       queryParams: { id: property.id, createdBy: property.createdBy },
       state: { registrationData: property.registrationData },
     });
