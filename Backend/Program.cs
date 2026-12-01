@@ -177,7 +177,8 @@ try
     builder.Services.AddHttpClient();
     builder.Services.AddScoped<IMobileVerificationService, MobileVerificationService>();
     builder.Services.AddScoped<IDashboardService, DashboardService>();
-    //
+    builder.Services.AddScoped<ITransferDetailsService, TransferDetailsService>();
+
     builder.Services.AddScoped<ISendCredUserService, SendCredUserService>();
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(c =>
