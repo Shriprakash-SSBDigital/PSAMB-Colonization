@@ -3,11 +3,18 @@ import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { finalize } from 'rxjs';
 import { Propertybidderregn } from '../../core/service/Property-Bidder-RegnService/propertybidderregn';
 import { Userservice } from '../../core/service/UserService/userservice';
 import { Common } from '../../core/service/CommonService/common';
+import { TransferService } from '../../core/service/TransferService/transfer-service';
+import { FileService, FileUploadPayload } from '../../core/service/FileService/file-service';
 import { environment } from '../../../environments/environment';
 
+interface TransferType {
+  id: number;
+  transferTypeName: string;
+}
 
 export interface DocumentConfig {
   key: string;
@@ -29,65 +36,61 @@ export class TransferProperty implements OnInit {
 
   readonly allowedFileTypes = '.jpeg,.jpg,.png,.pdf';
 
-  readonly TransferCases = [
-    { key: 'normal', label: 'Normal Property ' },
-    { key: 'death', label: 'Due to Death' },
-    { key: 'multiple_owners', label: 'Multiple Owners' },
-  ];
+  transferTypes: TransferType[] = [];
 
   readonly commonDocuments: DocumentConfig[] = [
     {
       key: 'conveyanceDeed',
       label: 'Conveyance Deed (Form B)',
-      visible: ['normal', 'death', 'multiple_owners'],
+      visible: ['1', '2', '3'],
       requiredForTransferType: false
     },
     {
       key: 'bankNoc',
       label: 'NOC from Concerned Bank',
-      visible: ['normal', 'death', 'multiple_owners'],
+      visible: ['1', '2', '3'],
       requiredForTransferType: false
     },
     {
       key: 'saleDeed',
       label: 'Registered Sale Deed (Certified Copy)',
-      visible: ['normal','multiple_owners'],
+      visible: ['1', '3'],
       requiredForTransferType: true
     },
     {
       key: 'powerOfAttorney',
       label: 'Power of Attorney, if applicable',
-      visible: ['normal'],
+      visible: ['1'],
       requiredForTransferType: true
     },
     {
       key: 'partnershipDeed',
       label: 'Partnership Deed',
-      visible: ['normal', 'multiple_owners'],
+      visible: ['1', '3'],
       requiredForTransferType: true
     },
     {
       key: 'deathCertificate',
       label: 'Death Certificate of Deceased',
-      visible: ['death:withoutWill', 'death:withWill'],
+      visible: ['2:withoutWill', '2:withWill'],
       requiredForTransferType: true
     },
     {
       key: 'legalHeirCertificate',
       label: 'Legal Heirs Report',
-      visible: ['death:withoutWill', 'death:withWill'],
+      visible: ['2:withoutWill', '2:withWill'],
       requiredForTransferType: true
     },
     {
       key: 'registeredWill',
       label: 'Registered Will of Deceased',
-      visible: ['death:withWill'],
+      visible: ['2:withWill'],
       requiredForTransferType: true
     },
     {
       key: 'requiredNotarizedDoc',
       label: 'Required Notarized Document',
-      visible: ['multiple_owners'],
+      visible: ['3'],
       requiredForTransferType: true
     },
   ];
@@ -97,8 +100,8 @@ export class TransferProperty implements OnInit {
       return [];
     }
 
-    const category = this.selectedTransferType === 'death' && this.selectedWillOption
-      ? `death:${this.selectedWillOption}`
+    const category = this.selectedTransferType === '2' && this.selectedWillOption
+      ? `${this.selectedTransferType}:${this.selectedWillOption}`
       : '';
     return this.commonDocuments.filter((document) =>
       document.visible.includes(this.selectedTransferType) || document.visible.includes(category)
@@ -109,6 +112,7 @@ export class TransferProperty implements OnInit {
   selectedWillOption = '';
 
   protected propertyForm: FormGroup;
+  isSubmitting = false;
   districts: any[] = [];
   bidderDistricts: any[] = [];
   states: any[] = [];
@@ -149,6 +153,51 @@ export class TransferProperty implements OnInit {
 
   sessionId = '';
 
+  // Backend FileService.GetDocumentTypeFolder IDs for PropertyDocument (category 4):
+  // 3 No Due Certificate, 
+  // 5 Conveyance Deed, 
+  // 6 Sale Deed,
+  // 7 Transfer Order,
+  // 8 Legal Heir Certificate,
+  // 9 NOC from Concerned Bank,
+  // 10 Power of Attorney,
+  // 11 Partnership Deed,
+  // 12 Death Certificate,
+  // 13 Registered Will, 
+  // 14 Required Notarized 
+  // PermissionToSellCertificate is in the DTO but has no PropertyDocument type ID.
+  readonly documentTypeMap: Record<string, number> = {
+    noDueCertificate: 3,
+    bForm: 4,
+    conveyanceDeed: 5,
+    saleDeed: 6,
+    // transferOrder: 7,
+    legalHeirCertificate: 8,
+    bankNoc: 9,
+    powerOfAttorney: 10,
+    partnershipDeed: 11,
+    deathCertificate: 12,
+    registeredWill: 13,
+    requiredNotarizedDoc: 14,
+  };
+
+  private readonly documentPayloadFieldMap: Record<string, string> = {
+    conveyanceDeed: 'conveyanceDeed',
+    saleDeed: 'saleDeed',
+    powerOfAttorney: 'powerOfAttorney',
+    partnershipDeed: 'partnershipDeed',
+    deathCertificate: 'deathCertificate',
+    legalHeirCertificate: 'legalHeirCertificate',
+    bankNoc: 'nocFromConcernedBank',
+    requiredNotarizedDoc: 'requiredNotarizedDocument',
+  };
+
+  readonly identificationDocumentMap: Record<string, number> = {
+    aadhaarProof: 1,
+    panProof: 5,
+  };
+
+  uploadingStates: Record<string, boolean> = {};
   uploadedDocData: Record<string, { userDocumentId: number; storedFileName: string; relativePath: string; fileUrl: string }> = {};
 
   constructor(
@@ -156,20 +205,22 @@ export class TransferProperty implements OnInit {
     private service: Propertybidderregn,
     private userService: Userservice,
     private commonService: Common,
+    private transferService: TransferService,
+    private fileService: FileService,
     private toastr: ToastrService,
     private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
   ) {
     const documentControls = this.commonDocuments.reduce<Record<string, unknown>>((controls, document) => {
       controls[`${document.key}Selected`] = [false];
-      controls[`${document.key}File`] = [null];
+      controls[`${document.key}File`] = [null, this.fileTypeValidator()];
       return controls;
     }, {});
 
     this.propertyForm = this.fb.group(
       {
         transferType: ['', Validators.required],
-        deathWillOption: ['', Validators.required],
+        deathWillOption: [''],
         allotteeCode: [''],
         districtId: ['', Validators.required],
         branchId: ['', Validators.required],
@@ -186,9 +237,9 @@ export class TransferProperty implements OnInit {
         city: ['', Validators.required],
         address: ['', Validators.required],
         aadhaarNumber: ['', Validators.pattern(/^\d{12}$/)],
-        aadhaarProof: [null],
+        aadhaarProof: [null, this.fileTypeValidator()],
         panNo: ['', Validators.pattern(/^[A-Z]{5}\d{4}[A-Z]$/i)],
-        panProof: [null],
+        panProof: [null, this.fileTypeValidator()],
         ...documentControls,
       },
       { validators: this.conditionalDocumentValidator() },
@@ -222,6 +273,7 @@ export class TransferProperty implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadTransferTypes();
     this.loadStates();
     this.loadDistricts();
 
@@ -305,6 +357,24 @@ export class TransferProperty implements OnInit {
     });
 
     this.loadProfileAndPatchOwnerInfo(true);
+  }
+
+  private loadTransferTypes(): void {
+    this.transferService.GetAllTrasferTypes().subscribe({
+      next: (res: any) => {
+        if (!res?.success || !Array.isArray(res.data)) {
+          this.transferTypes = [];
+          this.toastr.error(res?.message || 'Unable to load transfer types.', 'Error');
+          return;
+        }
+
+        this.transferTypes = res.data;
+      },
+      error: () => {
+        this.transferTypes = [];
+        this.toastr.error('Unable to load transfer types.', 'Error');
+      },
+    });
   }
 
   // Loads the logged-in user's profile and pre-fills the editable owner information.
@@ -1180,7 +1250,7 @@ export class TransferProperty implements OnInit {
     this.propertyForm.get('transferType')?.setValue(val, { emitEvent: false });
     this.propertyForm.get('transferType')?.markAsDirty();
 
-    if (val === 'death') {
+    if (this.selectedTransferType === '2') {
       this.propertyForm.get('deathWillOption')?.setValidators([Validators.required]);
     } else {
       this.selectedWillOption = '';
@@ -1234,15 +1304,91 @@ export class TransferProperty implements OnInit {
   hasWillOptionError(): boolean {
     const ctrl = this.propertyForm.get('deathWillOption');
     return (
-      this.selectedTransferType === 'death' &&
+      this.selectedTransferType === '2' &&
       !this.selectedWillOption &&
       (!!ctrl?.touched || !!ctrl?.dirty || !!this.propertyForm.touched)
     );
   }
 
+  hasDocumentError(): boolean {
+    return !!this.propertyForm.hasError('documentRequired') && (this.propertyForm.dirty || this.propertyForm.touched);
+  }
+
+  //validation for form submission
+  private getSubmitValidationIssues(): string[] {
+    const issues = new Set<string>();
+    const labels: Record<string, string> = {
+      transferType: 'Transfer type',
+      districtId: 'District',
+      branchId: 'Market committee',
+      mandiId: 'Mandi',
+      plotNumber: 'Plot number',
+      plotTypeId: 'Plot type',
+      plotSize: 'Plot size',
+      currentOwnerName: 'Current owner name',
+      guardianName: 'Father/Husband name',
+      mobileNumber: 'Mobile number',
+      email: 'Email',
+      state: 'State',
+      ownerDistrict: 'Owner district',
+      city: 'Owner city',
+      address: 'Address',
+      aadhaarNumber: 'Aadhaar number',
+      panNo: 'PAN number',
+      deathWillOption: 'Will option',
+    };
+
+    Object.entries(this.propertyForm.controls).forEach(([controlName, control]) => {
+      if (!control.invalid) {
+        return;
+      }
+
+      const documentKey = controlName.endsWith('File')
+        ? controlName.slice(0, -'File'.length)
+        : '';
+      const label = documentKey
+        ? this.commonDocuments.find((document) => document.key === documentKey)?.label ?? documentKey
+        : labels[controlName] ?? controlName;
+
+      if (control.hasError('fileType')) {
+        issues.add(`${label} must be a JPEG, JPG, PNG, or PDF file.`);
+      } else if (control.hasError('required')) {
+        issues.add(`${label} is required.`);
+      } else if (controlName === 'mobileNumber' && control.hasError('pattern')) {
+        issues.add('Mobile number must contain 10 digits and cannot start with 0.');
+      } else if (controlName === 'email' && control.hasError('email')) {
+        issues.add('Enter a valid email address.');
+      } else if (controlName === 'aadhaarNumber' && control.hasError('pattern')) {
+        issues.add('Aadhaar number must contain 12 digits.');
+      } else if (controlName === 'panNo' && control.hasError('pattern')) {
+        issues.add('Enter a valid PAN number.');
+      } else {
+        issues.add(`${label} is invalid.`);
+      }
+    });
+
+    if (this.propertyForm.hasError('documentRequired')) {
+      const eligibleDocuments = this.documents
+        .filter((document) => document.requiredForTransferType)
+        .map((document) => document.label);
+      issues.add(
+        eligibleDocuments.length
+          ? `Upload at least one required document: ${eligibleDocuments.join(', ')}.`
+          : 'Upload at least one required document for this transfer type.'
+      );
+    }
+
+    return Array.from(issues);
+  }
+
   fileName(controlName: string): string {
     const file = this.propertyForm.get(controlName)?.value as File | null;
     return file?.name ?? 'No file chosen';
+  }
+
+  private getUploadedDocumentId(key: string): number | null {
+    const id = Number(this.uploadedDocData[key]?.userDocumentId);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
   }
 
   onFileChange(event: Event, controlName: string, docKey?: string): void {
@@ -1252,13 +1398,26 @@ export class TransferProperty implements OnInit {
 
     control?.setValue(file);
     control?.markAsDirty();
+    control?.markAsTouched();
     control?.updateValueAndValidity();
 
     if (!docKey && controlName.endsWith('File')) {
       docKey = controlName.replace(/File$/, '');
     }
 
+    if (file && control?.hasError('fileType')) {
+      if (docKey) {
+        delete this.uploadedDocData[docKey];
+      }
+      this.toastr.warning('JPEG, JPG, PNG or PDF files only.', 'Invalid File Type');
+      return;
+    }
+
     if (file && docKey) {
+      delete this.uploadedDocData[docKey];
+    }
+
+    if (file && docKey && (this.documentTypeMap[docKey] || this.identificationDocumentMap[docKey])) {
       const selectedControl = this.propertyForm.get(`${docKey}Selected`);
       if (selectedControl && !selectedControl.value) {
         selectedControl.setValue(true);
@@ -1283,13 +1442,241 @@ export class TransferProperty implements OnInit {
         this.toastr.warning('Enter a valid PAN number before uploading the card.', 'PAN Number Required');
         return;
       }
+
+      if (!this.sessionId) {
+        this.toastr.error('User session is not available. Please try again.', 'Upload Error');
+        return;
+      }
+
+      this.uploadingStates[docKey] = true;
+      const isIdentificationDocument = !!this.identificationDocumentMap[docKey];
+      const typeId = this.identificationDocumentMap[docKey] || this.documentTypeMap[docKey];
+
+      const payload: FileUploadPayload = {
+        file,
+        documentCategoryId: isIdentificationDocument ? 2 : 4,
+        documentTypeId: typeId,
+        documentNumber,
+        sessionId: this.sessionId,
+      };
+
+      this.fileService.UploadFile(payload).subscribe({
+        next: (response) => {
+          this.uploadingStates[docKey!] = false;
+          if (response?.success && response?.data) {
+            this.uploadedDocData[docKey!] = {
+              userDocumentId: response.data.userDocumentId,
+              storedFileName: response.data.storedFileName,
+              relativePath: response.data.relativePath,
+              fileUrl: response.data.fileUrl || response.data.relativePath,
+            };
+            const docLabel = docKey === 'aadhaarProof'
+              ? 'Aadhaar Card'
+              : docKey === 'panProof'
+                ? 'PAN Card'
+                : this.documents.find(d => d.key === docKey)?.label || 'Document';
+            this.toastr.success(`${docLabel} uploaded successfully.`, 'Upload Success');
+          } else {
+            this.toastr.error(response?.message || 'File upload failed.', 'Upload Error');
+          }
+          this.propertyForm.updateValueAndValidity();
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          this.uploadingStates[docKey!] = false;
+          const msg = err?.error?.message || err?.message || 'Failed to upload document.';
+          this.toastr.error(msg, 'Upload Error');
+          this.cdr.detectChanges();
+        }
+      });
     } else if (!file && docKey) {
       delete this.uploadedDocData[docKey];
     }
   }
 
+  onSubmit(): void {
+    if (this.isSubmitting) {
+      return;
+    }
+
+    const isAnyUploading = Object.values(this.uploadingStates).some(state => state);
+    if (isAnyUploading) {
+      this.toastr.info('Please wait, documents are still being uploaded.', 'Uploading');
+      return;
+    }
+
+    this.propertyForm.markAllAsTouched();
+    this.propertyForm.updateValueAndValidity();
+    this.cdr.detectChanges();
+
+    const formValue = this.propertyForm.value;
+    const selectedDocumentsWithoutUpload = this.documents.filter((document) =>
+      !!formValue[`${document.key}Selected`] && !this.getUploadedDocumentId(document.key)
+    );
+    const validationIssues = this.getSubmitValidationIssues();
+    if (selectedDocumentsWithoutUpload.length) {
+      validationIssues.push(
+        `Finish uploading: ${selectedDocumentsWithoutUpload.map((document) => document.label).join(', ')}.`
+      );
+    }
+
+    if (this.propertyForm.invalid || selectedDocumentsWithoutUpload.length) {
+      this.toastr.warning(
+        validationIssues.length ? validationIssues.join(' ') : 'Review the form and correct the highlighted fields.',
+        'Validation Error'
+      );
+      return;
+    }
+
+    const selectedUploadKeys = new Set([
+      ...this.documents
+        .filter((document) => !!formValue[`${document.key}Selected`])
+        .map((document) => document.key),
+      ...['aadhaarProof', 'panProof'].filter((key) => !!this.getUploadedDocumentId(key)),
+    ]);
+    const uploadedIds = Array.from(new Set(
+      Array.from(selectedUploadKeys)
+        .map((key) => this.getUploadedDocumentId(key))
+        .filter((id): id is number => id !== null)
+    ));
+
+    const isDocUploaded = (key: string): boolean =>
+      Boolean(formValue[`${key}Selected`] && this.getUploadedDocumentId(key));
+
+    const documentPayload: Record<string, boolean> = {};
+    this.documents.forEach((document) => {
+      const payloadField = this.documentPayloadFieldMap[document.key];
+      if (payloadField) {
+        documentPayload[payloadField] = isDocUploaded(document.key);
+      }
+    });
+
+    const payload = {
+      // id: 0,
+      mandiId: Number(formValue.mandiId),
+      branchId: Number(formValue.branchId),
+      districtId: Number(formValue.districtId),
+      plotTypeId: formValue.plotTypeId ? Number(formValue.plotTypeId) : null,
+      plotSize: formValue.plotSize ? String(formValue.plotSize) : '',
+      plotNo: formValue.plotNumber ? Number(formValue.plotNumber) : null,
+      applicantId: this.getApplicantId(),
+      currentOwnerName: formValue.currentOwnerName || '',
+      fatherHusbandName: formValue.guardianName || '',
+      mobileNumber: formValue.mobileNumber || '',
+      email: formValue.email || '',
+      ownerStateID: formValue.state ? Number(formValue.state) : 0,
+      ownerDistrtictID: formValue.ownerDistrict ? Number(formValue.ownerDistrict) : 0,
+      ownerCityID: formValue.city ? Number(formValue.city) : 0,
+      address: formValue.address || '',
+      aadhaarNumber: this.normalizeAadhaarValue(formValue.aadhaarNumber),
+      panNumber: formValue.panNo ? String(formValue.panNo).trim().toUpperCase() : '',
+      status: 1,
+      createdBy: this.getSessionUserId(),
+      createdDate: new Date().toISOString(),
+      districtName: this.getSelectedDistrictName() || '',
+      branchName: this.getSelectedMarketCommitteeName() || '',
+      mandiName: this.getSelectedMandiName() || '',
+      plotType: this.getSelectedPlotTypeName() || '',
+      ownerStateName: this.getSelectedStateName() || '',
+      ownerDistrtictName: this.getSelectedOwnerDistrictName() || '',
+      ownerCityName: this.getSelectedCityName() || '',
+      remarks: '',
+      sessionId: this.sessionId || '',
+      documentIds: uploadedIds,
+      statusName: '',
+      transferTypeID: this.selectedTransferType ? Number(this.selectedTransferType) : 0,
+      ...documentPayload,
+      ...(this.selectedTransferType === '2'
+        ? { willOption: this.selectedWillOption === 'withWill' }
+        : {}),
+    };
+
+    this.isSubmitting = true;
+    this.transferService.SubmitTransfer(payload)
+      .pipe(
+        finalize(() => {
+          this.isSubmitting = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (res: any) => {
+          if (res?.success) {
+            this.toastr.success(res?.message || 'Property transfer submitted successfully.', 'Success');
+            this.resetForm();
+          } else {
+            this.toastr.error(res?.message || 'Failed to submit property transfer.', 'Error');
+          }
+        },
+        error: (err: any) => {
+          const errorMsg = err?.error?.message || err?.error?.title || err?.message || 'Something went wrong while submitting property transfer.';
+          this.toastr.error(errorMsg, 'Error');
+        }
+      });
+  }
+
+  private getSessionUserId(): string {
+    try {
+      const sessionStr = sessionStorage.getItem('cp_session');
+      if (sessionStr) {
+        const session = JSON.parse(sessionStr);
+        const uId = session?.userId ?? session?.id;
+        if (uId !== undefined && uId !== null && String(uId).trim() !== '') {
+          return String(uId).trim();
+        }
+      }
+    } catch {}
+
+    try {
+      const token = sessionStorage.getItem('token');
+      if (token) {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const tokenUserId = payload?.nameid || payload?.sub || payload?.UserId || payload?.userId || payload?.IdentityUserId || payload?.id;
+        if (tokenUserId !== undefined && tokenUserId !== null && String(tokenUserId).trim() !== '') {
+          return String(tokenUserId).trim();
+        }
+      }
+    } catch {}
+
+    const regUserId = sessionStorage.getItem('registered_user_id') || sessionStorage.getItem('userId');
+    if (regUserId && String(regUserId).trim() !== '') {
+      return String(regUserId).trim();
+    }
+    return '';
+  }
+
+  private getApplicantId(): number {
+    try {
+      const token = sessionStorage.getItem('token');
+      if (token) {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const applicantIdClaim = payload?.ApplicantId || payload?.applicantId || payload?.ApplicantID;
+        if (applicantIdClaim && !isNaN(Number(applicantIdClaim)) && Number(applicantIdClaim) > 0) {
+          return Number(applicantIdClaim);
+        }
+      }
+    } catch {}
+
+    try {
+      const sessionStr = sessionStorage.getItem('cp_session');
+      if (sessionStr) {
+        const session = JSON.parse(sessionStr);
+        if (session?.applicantId && !isNaN(Number(session.applicantId)) && Number(session.applicantId) > 0) {
+          return Number(session.applicantId);
+        }
+        if (session?.userId && !isNaN(Number(session.userId)) && Number(session.userId) > 0) {
+          return Number(session.userId);
+        }
+      }
+    } catch {
+      // ignore parse errors
+    }
+
+    return this.propertyData?.applicantId ? Number(this.propertyData.applicantId) : 0;
+  }
 
   resetForm(): void {
+    this.isSubmitting = false;
     this.isOwnerInfoReadOnly = false;
     this.selectedTransferType = '';
     this.selectedWillOption = '';
@@ -1305,6 +1692,7 @@ export class TransferProperty implements OnInit {
     this.passportDocPath = null;
     this.addrDocPath = null;
     this.uploadedDocData = {};
+    this.uploadingStates = {};
 
     this.commonDocuments.forEach((doc) => {
       const fileInput = document.getElementById(`${doc.key}File`) as HTMLInputElement | null;
@@ -1319,14 +1707,30 @@ export class TransferProperty implements OnInit {
     this.cdr.detectChanges();
   }
 
+  private fileTypeValidator(): ValidatorFn {
+    return (control: AbstractControl): ValidationErrors | null => {
+      const file = control.value as File | null;
+
+      if (!file) {
+        return null;
+      }
+
+      const allowedExtensions = ['jpeg', 'jpg', 'png', 'pdf'];
+      const extension = file.name.split('.').pop()?.toLowerCase();
+
+      return extension && allowedExtensions.includes(extension) ? null : { fileType: true };
+    };
+  }
+
   private conditionalDocumentValidator(): ValidatorFn {
     return (group: AbstractControl): ValidationErrors | null => {
-      const transferType = group.get('transferType')?.value || this.selectedTransferType;
+      const selectedValue = group.get('transferType')?.value || this.selectedTransferType;
+      const transferType = String(selectedValue);
       if (!transferType) {
         return null;
       }
 
-      if (transferType === 'death') {
+      if (transferType === '2') {
         const willOpt = group.get('deathWillOption')?.value || this.selectedWillOption;
         if (!willOpt) {
           return { willOptionRequired: true };
