@@ -1467,6 +1467,9 @@ namespace Backend.Migrations
                     b.Property<int?>("AllotteeCityId")
                         .HasColumnType("int");
 
+                    b.Property<string>("AllotteeCode")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("AllotteeDistrictId")
                         .HasColumnType("int");
 
@@ -1494,11 +1497,23 @@ namespace Backend.Migrations
                     b.Property<bool?>("ConveyanceDeed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
                     b.Property<bool?>("DeathCertificate")
                         .HasColumnType("bit");
 
                     b.Property<int?>("DistrictId")
                         .HasColumnType("int");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsDeleted")
+                        .HasColumnType("bit");
 
                     b.Property<bool?>("LastPaymentReceipt")
                         .HasColumnType("bit");
@@ -1508,6 +1523,12 @@ namespace Backend.Migrations
 
                     b.Property<int?>("MandiId")
                         .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool?>("NOCFromConcernedBank")
                         .HasColumnType("bit");
@@ -1536,11 +1557,29 @@ namespace Backend.Migrations
                     b.Property<int?>("PlotTypeId")
                         .HasColumnType("int");
 
+                    b.Property<bool?>("PowerOfAttorney")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("PropertyID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("RequiredNotarizedDocument")
+                        .HasColumnType("bit");
+
                     b.Property<bool?>("SaleDeed")
                         .HasColumnType("bit");
 
+                    b.Property<int?>("Status")
+                        .HasColumnType("int");
+
                     b.Property<int?>("TransferTypeID")
                         .HasColumnType("int");
+
+                    b.Property<bool?>("WillOption")
+                        .HasColumnType("bit");
 
                     b.HasKey("ID");
 

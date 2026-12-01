@@ -7,5 +7,6 @@ namespace Backend.Services.Interfaces
     {
         Task<ApiResponse<List<TransferTypeDTO>>> GetAllTransferType();
         Task<ApiResponse<TransferDetailsDTO>> SubmitTransferAsync(TransferDetailsDTO dto);
+        Task<ApiResponse<List<TransferDetailsDTO>>> GetTransferPropertyVerificationAsync(string? userId,string? searchCode, int districtId,int branchId,int mandiId);
     }
 }
