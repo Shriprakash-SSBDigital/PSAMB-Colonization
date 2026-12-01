@@ -12,6 +12,10 @@ export class PdfDownloadReusedComponent {
 
   constructor(private http: HttpClient) {}
 
+  // headerId 1 = Plot Wise Consolidate Details
+  // headerId 2 = Mandi Wise Allotment Details
+  // headerId 3 = Property Details
+  
   downloadPlotDetailsPdf(
     mandiId: number,
     plotTypeId: number,
