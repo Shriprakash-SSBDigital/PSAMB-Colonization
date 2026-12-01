@@ -95,6 +95,7 @@ export class MainLayout {
       '/plot-sold-unsold-report',
       '/transfer-property',
       '/transfer-property-verification',
+      '/transfer-application-status',
     ];
     return dashboardRoutes.some(
       (route) =>

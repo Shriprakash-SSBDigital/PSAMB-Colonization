@@ -179,6 +179,14 @@ import { RoleGuard } from '../../core/guards/role-guard';
             loadComponent: () =>
               import('../transfer-property-verification/transfer-property-verification')
                 .then((m) => m.TransferPropertyVerification),
+          },
+          {
+            path: 'transfer-application-status',
+            canActivate: [RoleGuard],
+            data: { roles: ['User'] },
+            loadComponent: () =>
+              import('../transfer-application-status/transfer-application-status')
+                .then((m) => m.TransferApplicationStatus),
           }
         ]
       }
