@@ -5,8 +5,10 @@ using Backend.Models.Entities;
 using Backend.Models.Settings;
 using Backend.Repositories.Interfaces;
 using Backend.Services.Interfaces;
+using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
 using System;
 
 namespace Backend.Services.Implementations
@@ -178,7 +180,7 @@ namespace Backend.Services.Implementations
                     2 => "ElectricityBill",
                     3 => "WaterBill",
                     4 => "RentAgreement",
-                    5 => "RegistyDeed",   // aapke folder screenshot mein isi spelling se hai
+                    5 => "RegistyDeed",   
                     _ => throw new ArgumentException("Invalid address document type.")
                 };
             }
@@ -195,6 +197,14 @@ namespace Backend.Services.Implementations
                     6 => "SaleDeed",
                     7 => "TransferOrder",
                     8 => "LegalHeirCertificate",
+                    9 => "NOC from Concerned Bank",
+                    10 => "Power of Attorney",
+                    11 => "Partnership Deed",
+                    12 => "Death Certificate of Deceased",
+                    13 => "Registered Will of Deceased",
+                    14 => "Required Notarized Document",
+
+
                     _ => throw new ArgumentException("Invalid property document type.")
                 };
             }

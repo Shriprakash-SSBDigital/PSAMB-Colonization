@@ -51,10 +51,6 @@ namespace Backend.Services.Implementations
         {
             try
             {
-                //if (string.IsNullOrEmpty(dto.PropertyCode))
-                //{
-                //    dto.PropertyCode = await GeneratePropertyCode(dto.DistrictId, dto.BranchId, dto.MandiId, dto.PlotNo);
-                //}
                 if (dto.Id > 0)
                 {
                     var existing = await _context.UserPropertyRegistration.FirstOrDefaultAsync(x => x.KnowyourPropertyAllotteeId == dto.Id);
@@ -77,8 +73,8 @@ namespace Backend.Services.Implementations
                         existing.AllotteeDistrictId = dto.OwnerDistrtictID;
                         existing.AllotteeCityId = dto.OwnerCityID;
                         existing.AllotteeAddress = dto.Address;
-                        existing.Status = 1; // Reset to Pending for verification
-                        existing.Remarks = null; // Clear previous objection remark
+                        existing.Status = 1; 
+                        existing.Remarks = null;
                         existing.LevelId = null;
                         existing.ModifiedDate = DateTime.UtcNow;
                         if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
@@ -98,7 +94,6 @@ namespace Backend.Services.Implementations
 
                         await _context.SaveChangesAsync();
 
-                        // Link uploaded documents from TempSessionId to ApplicantId
                         if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
                         {
                             var applicantId = dto.ApplicantId.Value;
@@ -175,7 +170,6 @@ namespace Backend.Services.Implementations
                 _context.UserPropertyRegistration.Add(entity);
                 await _context.SaveChangesAsync();
 
-                // Link uploaded documents from TempSessionId to ApplicantId
                 if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
                 {
                     var applicantId = dto.ApplicantId.Value;
