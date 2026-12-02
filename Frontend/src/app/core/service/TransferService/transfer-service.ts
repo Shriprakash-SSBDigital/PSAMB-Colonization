@@ -19,4 +19,9 @@ export class TransferService {
   GetAllTrasferTypes(): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/TransferDetails/GetAllTransferType`);
   }
+  
+  GetTransferPropertyVerification(userId: string, searchCode: string, districtId: string, branchId: number, mandiId: number): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/TransferDetails/GetTransferPropertyVerification?userId=${userId}&searchCode=${searchCode}&districtId=${districtId}&branchId=${branchId}&mandiId=${mandiId}`);
+  }
+
 }

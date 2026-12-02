@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { TransferService } from '../../core/service/TransferService/transfer-service';
 
 interface TransferPropertyModel {
   id: number;
@@ -34,11 +35,16 @@ interface TransferPropertyModel {
   templateUrl: './transfer-property-verification.html',
   styleUrl: './transfer-property-verification.scss',
 })
-export class TransferPropertyVerification {
+export class TransferPropertyVerification implements OnInit {
 
-  constructor(private router: Router) { }
+  constructor(
+    private router: Router,
+    private transferService: TransferService,
+    private cdr: ChangeDetectorRef
+  ) { }
 
   isLoading = false;
+  errorMessage: string | null = null;
   searchText = '';
   selectedStatus = 'All';
   selectedMarketCommittee = 'All';
@@ -53,6 +59,126 @@ export class TransferPropertyVerification {
   selectedBranch = 'All';
   selectedDistrict = 'All';
   selectedMandi = 'All';
+
+  ngOnInit(): void {
+    this.loadTransferProperties();
+  }
+
+  private loadTransferProperties(): void {
+    this.isLoading = true;
+    this.errorMessage = null;
+    this.transferService.GetTransferPropertyVerification(
+      this.getUserId(),
+      '',
+      '0',
+      0,
+      0
+    ).subscribe({
+      next: (res: any) => {
+        if (res?.success === false) {
+          this.propertyList = [];
+          this.errorMessage = res.message || 'Unable to load transfer verification data.';
+          console.error('Transfer property verification request failed:', res.message);
+          this.buildFilterOptions();
+          this.applyFilter();
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          return;
+        }
+
+        const data = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+
+        this.propertyList = data.map((item: any) => {
+          const statusId = item.status ?? item.Status;
+          const propertyNumber = item.propertyCode ?? item.PropertyCode
+            ?? item.allotteeCode ?? item.AllotteeCode
+            ?? item.plotNo ?? item.PlotNo;
+
+          return {
+            id: Number(item.id ?? item.Id ?? 0),
+            createdBy: item.createdBy ?? item.CreatedBy ?? null,
+            propertyNo: propertyNumber == null ? 'N/A' : String(propertyNumber),
+            ownerName: item.currentOwnerName ?? item.CurrentOwnerName ?? 'N/A',
+            district: item.districtName ?? item.DistrictName ?? 'N/A',
+            branch: item.branchName ?? item.BranchName ?? 'N/A',
+            mandiName: item.mandiName ?? item.MandiName ?? 'N/A',
+            plotType: item.plotType ?? item.PlotType ?? 'N/A',
+            plotNumber: String(item.plotNo ?? item.PlotNo ?? ''),
+            status: this.mapStatus(item.statusName ?? item.StatusName, statusId),
+            registrationDate: item.createdDate ?? item.CreatedDate ?? '',
+            registrationData: { ...item },
+          };
+        });
+
+        this.buildFilterOptions();
+        this.applyFilter();
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        console.error('Error fetching transfer property verification data:', error);
+        this.propertyList = [];
+        this.errorMessage = 'Unable to load transfer verification data.';
+        this.applyFilter();
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  private getUserId(): string {
+    try {
+      const session = sessionStorage.getItem('cp_session');
+      if (session) {
+        const user = JSON.parse(session);
+        const userId = user?.userId ?? user?.id ?? user?.applicantId;
+        if (userId != null && String(userId).trim() !== '') {
+          return String(userId).trim();
+        }
+      }
+    } catch (error) {
+      console.error('Error reading session data:', error);
+    }
+
+    try {
+      const token = sessionStorage.getItem('token');
+      if (token) {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const userId = payload?.UserId ?? payload?.userId ?? payload?.id
+          ?? payload?.ApplicantId ?? payload?.applicantId ?? payload?.sub;
+        if (userId != null && String(userId).trim() !== '') {
+          return String(userId).trim();
+        }
+      }
+    } catch (error) {
+      console.error('Error decoding token:', error);
+    }
+
+    return sessionStorage.getItem('registered_user_id')
+      || sessionStorage.getItem('userId')
+      || '';
+  }
+
+  private mapStatus(statusName: string | null | undefined, statusId: number | string | null | undefined): string {
+    if (statusName && Number.isNaN(Number(statusName))) {
+      return statusName;
+    }
+
+    const status = Number(statusId);
+    if (status === 7) return 'Objection';
+    if (status === 2 || status === 3 || status === 4) return 'Verified';
+    return 'Pending';
+  }
+
+  private buildFilterOptions(): void {
+    this.marketCommitteeList = Array.from(
+      new Set(this.propertyList.map(property => property.branch).filter(value => value && value !== 'N/A'))
+    ).sort();
+    this.districtList = Array.from(
+      new Set(this.propertyList.map(property => property.district).filter(value => value && value !== 'N/A'))
+    ).sort();
+    this.refreshMandiOptions();
+  }
 
    refreshMandiOptions(): void {
     const source = this.selectedDistrict === 'All'

@@ -1552,7 +1552,6 @@ export class TransferProperty implements OnInit {
     });
 
     const payload = {
-      // id: 0,
       mandiId: Number(formValue.mandiId),
       branchId: Number(formValue.branchId),
       districtId: Number(formValue.districtId),
@@ -1571,6 +1570,7 @@ export class TransferProperty implements OnInit {
       aadhaarNumber: this.normalizeAadhaarValue(formValue.aadhaarNumber),
       panNumber: formValue.panNo ? String(formValue.panNo).trim().toUpperCase() : '',
       status: 1,
+      userId: this.getSessionUserId(),
       createdBy: this.getSessionUserId(),
       createdDate: new Date().toISOString(),
       districtName: this.getSelectedDistrictName() || '',
