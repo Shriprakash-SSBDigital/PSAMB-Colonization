@@ -36,5 +36,13 @@ namespace Backend.Controllers
 
             return Ok(result);
         }
+
+        [HttpGet("GetTransferPropertyVerification")]
+        public async Task<IActionResult> GetTransferPropertyVerification(string? userid, string? searchCode, int districtId = 0, int branchId = 0, int mandiid = 0)
+        {
+            var response = await _transferService.GetTransferPropertyVerificationAsync(userid, searchCode, districtId, branchId, mandiid);
+
+            return Ok(response);
+        }
     }
 }
