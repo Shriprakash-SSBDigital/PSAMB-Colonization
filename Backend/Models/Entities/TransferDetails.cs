@@ -51,9 +51,10 @@ namespace Backend.Models.Entities
         public string? ModifiedBy { get; set; }
 
         public DateTime? ModifiedDate { get; set; }
-        public int? Status { get; set; }
 
         public string? Remarks { get; set; }
+        public int? Status { get; set; }
+
 
     }
 

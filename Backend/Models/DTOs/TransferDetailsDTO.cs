@@ -4,15 +4,14 @@ namespace Backend.Models.DTOs
 {
     public class TransferDetailsDTO
     {
-            public int Id { get; set; }
-            public string? PropertyCode { get; set; }
-            public int? PropertyId { get; set; }
+            public int? Id { get; set; }
+            //public string? PropertyCode { get; set; }
+            //public int? PropertyId { get; set; }
 
             public int MandiId { get; set; }
             public int BranchId { get; set; }
             public int DistrictId { get; set; }
             public int? PlotTypeId { get; set; }
-            public int? PlanId { get; set; }
             public string? PlotSize { get; set; }
             public int? PlotNo { get; set; }
             public int? ApplicantId { get; set; }
@@ -39,12 +38,12 @@ namespace Backend.Models.DTOs
             public string? OwnerDistrtictName { get; set; }
             public string? OwnerCityName { get; set; }
             public string? Remarks { get; set; }
-            public string? LevelId { get; set; }
+            //public string? LevelId { get; set; }
 
             // Uploaded Documents
             public bool? LastPaymentReceipt { get; set; }
             public bool? NoDueCertificate { get; set; }
-            public bool? BForm { get; set; }
+            //public bool? BForm { get; set; }
             public bool? ConveyanceDeed { get; set; }
             public bool? SaleDeed { get; set; }
             public bool? PermissionToSellCertificate { get; set; }
@@ -60,7 +59,12 @@ namespace Backend.Models.DTOs
             public bool? WillOption { get; set; }
             public bool? PowerOfAttorney { get; set; }
             public bool? RequiredNotarizedDocument { get; set; }
-        
+            public string? UserId { get; set; }
+            public string? RoleName { get; set; }
+
+            public string? ModifiedUserName { get; set; }
+            public string? Label { get; set; }
+            public string? LoggedInUserRole { get; set; }
 
     }
     public class TransferTypeDTO

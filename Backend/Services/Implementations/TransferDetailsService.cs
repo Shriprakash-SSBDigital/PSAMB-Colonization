@@ -4,14 +4,17 @@ using Backend.Models.Dtos;
 using Backend.Models.DTOs;
 using Backend.Models.Entities;
 using Backend.Services.Interfaces;
+using iText.Commons.Internal.Runtime;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace Backend.Services.Implementations
 {
     public class TransferDetailsService : ITransferDetailsService
     {
-         
-    
+
+
         private readonly ApplicationDbContext _context;
         public TransferDetailsService(ApplicationDbContext context)
         {
@@ -43,8 +46,8 @@ namespace Backend.Services.Implementations
             {
                 var transfer = new TransferDetails
                 {
-                    AllotteeCode = dto.PropertyCode,
-                    PropertyID = dto.PropertyId,
+                    //AllotteeCode = dto.PropertyCode,
+                    //PropertyID = dto.PropertyId,
                     MandiId = dto.MandiId,
                     BranchId = dto.BranchId,
                     DistrictId = dto.DistrictId,
@@ -66,7 +69,7 @@ namespace Backend.Services.Implementations
 
                     LastPaymentReceipt = dto.LastPaymentReceipt,
                     NoDueCertificate = dto.NoDueCertificate,
-                    BForm = dto.BForm,
+                    //BForm = dto.BForm,
                     ConveyanceDeed = dto.ConveyanceDeed,
                     SaleDeed = dto.SaleDeed,
                     PermissionToSellCertificate = dto.PermissionToSellCertificate,
@@ -89,7 +92,7 @@ namespace Backend.Services.Implementations
                 _context.TransferDetails.Add(transfer);
                 await _context.SaveChangesAsync();
 
-                return ApiResponse<TransferDetailsDTO>.Ok( dto, "Transfer submitted successfully." );
+                return ApiResponse<TransferDetailsDTO>.Ok(dto, "Transfer submitted successfully.");
             }
             catch (Exception ex)
             {
@@ -102,5 +105,288 @@ namespace Backend.Services.Implementations
             }
         }
 
+
+        public async Task<ApiResponse<List<TransferDetailsDTO>>>GetTransferPropertyVerificationAsync(string? userid,string? searchCode,int districtId,int branchId,int mandiid)
+        {
+            try
+            {
+                var result = new List<TransferDetailsDTO>();
+
+                await using var connection = _context.Database.GetDbConnection();
+
+                if (connection.State != ConnectionState.Open)
+                    await connection.OpenAsync();
+
+                await using var command = connection.CreateCommand();
+
+                command.CommandText = "SP_GetTransferPropertyVerification";
+                command.CommandType = CommandType.StoredProcedure;
+
+                command.Parameters.Add(new SqlParameter("@UserId",
+                    (object?)userid ?? DBNull.Value));
+
+                command.Parameters.Add(new SqlParameter("@SearchCode",
+                    (object?)searchCode ?? DBNull.Value));
+
+                command.Parameters.Add(new SqlParameter("@DistrictId", districtId));
+
+                command.Parameters.Add(new SqlParameter("@BranchId", branchId));
+
+                command.Parameters.Add(new SqlParameter("@MandiId", mandiid));
+
+                await using var reader = await command.ExecuteReaderAsync();
+
+
+                while (await reader.ReadAsync())
+                {
+                    var dto = new TransferDetailsDTO
+                    {
+                        Id = reader["Id"] == DBNull.Value
+                            ? 0 : Convert.ToInt32(reader["Id"]),
+
+                        //PropertyId = reader["PropertyID"] == DBNull.Value
+                        //    ? null : Convert.ToInt32(reader["PropertyID"]),
+
+                        //PropertyCode = reader["AllotteeCode"] == DBNull.Value
+                        //    ? null : reader["AllotteeCode"].ToString(),
+
+                        MandiId = reader["MandiId"] == DBNull.Value
+                            ? 0 : Convert.ToInt32(reader["MandiId"]),
+
+                        BranchId = reader["BranchId"] == DBNull.Value
+                            ? 0 : Convert.ToInt32(reader["BranchId"]),
+
+                        DistrictId = reader["DistrictId"] == DBNull.Value
+                            ? 0 : Convert.ToInt32(reader["DistrictId"]),
+
+                        PlotTypeId = reader["PlotTypeId"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["PlotTypeId"]),
+
+                        PlotSize = reader["PlotSize"] == DBNull.Value
+                            ? null : reader["PlotSize"].ToString(),
+
+                        PlotNo = reader["PlotNo"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["PlotNo"]),
+
+                        // Owner Information
+                        CurrentOwnerName = reader["AllotteeName"] == DBNull.Value
+                            ? null : reader["AllotteeName"].ToString(),
+
+                        FatherHusbandName = reader["AllotteeFatherName"] == DBNull.Value
+                            ? null : reader["AllotteeFatherName"].ToString(),
+
+                        MobileNumber = reader["AllotteeMobileNo"] == DBNull.Value
+                            ? null : reader["AllotteeMobileNo"].ToString(),
+
+                        Email = reader["AllotteeEmail"] == DBNull.Value
+                            ? null : reader["AllotteeEmail"].ToString(),
+
+                        OwnerStateID = reader["AllotteeStateId"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["AllotteeStateId"]),
+
+                        OwnerDistrtictID = reader["AllotteeDistrictId"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["AllotteeDistrictId"]),
+
+                        OwnerCityID = reader["AllotteeCityId"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["AllotteeCityId"]),
+
+                        Address = reader["AllotteeAddress"] == DBNull.Value
+                            ? null : reader["AllotteeAddress"].ToString(),
+
+                        AadhaarNumber = reader["AadharNumber"] == DBNull.Value
+                            ? null : reader["AadharNumber"].ToString(),
+
+                        PanNumber = reader["PanNumber"] == DBNull.Value
+                            ? null : reader["PanNumber"].ToString(),
+
+                        // Master Names
+                        DistrictName = reader["DistrictName"] == DBNull.Value
+                            ? null : reader["DistrictName"].ToString(),
+
+                        BranchName = reader["BranchName"] == DBNull.Value
+                            ? null : reader["BranchName"].ToString(),
+
+                        MandiName = reader["MandiName"] == DBNull.Value
+                            ? null : reader["MandiName"].ToString(),
+
+                        PlotType = reader["PlotType"] == DBNull.Value
+                            ? null : reader["PlotType"].ToString(),
+
+                        OwnerStateName = reader["OwnerState"] == DBNull.Value
+                            ? null : reader["OwnerState"].ToString(),
+
+                        OwnerDistrtictName = reader["OwnerDistrict"] == DBNull.Value
+                            ? null : reader["OwnerDistrict"].ToString(),
+
+                        OwnerCityName = reader["OwnerCity"] == DBNull.Value
+                            ? null : reader["OwnerCity"].ToString(),
+
+                        // Verification Status
+                        Status = reader["Status"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["Status"]),
+
+                        CreatedBy = reader["CreatedBy"] == DBNull.Value
+                            ? null : reader["CreatedBy"].ToString(),
+
+                        CreatedDate = reader["CreatedDate"] == DBNull.Value
+                            ? null : Convert.ToDateTime(reader["CreatedDate"]),
+
+                        Remarks = reader["Remarks"] == DBNull.Value
+                            ? null : reader["Remarks"].ToString(),
+
+                        // Uploaded Documents (BIT columns)
+                        LastPaymentReceipt = reader["LastPaymentReceipt"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["LastPaymentReceipt"]),
+
+                        NoDueCertificate = reader["NoDueCertificate"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["NoDueCertificate"]),
+
+                        //BForm = reader["BForm"] == DBNull.Value
+                        //    ? null : Convert.ToBoolean(reader["BForm"]),
+
+                        ConveyanceDeed = reader["ConveyanceDeed"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["ConveyanceDeed"]),
+
+                        SaleDeed = reader["SaleDeed"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["SaleDeed"]),
+
+                        PermissionToSellCertificate = reader["PermissionToSellCertificate"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["PermissionToSellCertificate"]),
+
+                        PartnershipDeed = reader["PartnershipDeed"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["PartnershipDeed"]),
+
+                        NOCFromConcernedBank = reader["NOCFromConcernedBank"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["NOCFromConcernedBank"]),
+
+                        DeathCertificate = reader["DeathCertificate"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["DeathCertificate"]),
+
+                        LegalHeirCertificate = reader["LegalHeirCertificate"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["LegalHeirCertificate"]),
+
+                        PowerOfAttorney = reader["PowerOfAttorney"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["PowerOfAttorney"]),
+
+                        RequiredNotarizedDocument = reader["RequiredNotarizedDocument"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["RequiredNotarizedDocument"]),
+
+                        // Transfer Information
+                        TransferTypeID = reader["TransferTypeID"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["TransferTypeID"]),
+
+                        WillOption = reader["WillOption"] == DBNull.Value
+                            ? null : Convert.ToBoolean(reader["WillOption"]),
+
+                        // User Information
+                        UserId = reader["UserId"] == DBNull.Value
+                            ? null : reader["UserId"].ToString(),
+
+                        RoleName = reader["RoleName"] == DBNull.Value
+                            ? null : reader["RoleName"].ToString(),
+
+                        ModifiedUserName = reader["ModifiedUserName"] == DBNull.Value
+                            ? null : reader["ModifiedUserName"].ToString(),
+
+                        Label = reader["Label"] == DBNull.Value
+                            ? null : reader["Label"].ToString(),
+
+                        LoggedInUserRole = reader["LoggedInUserRole"] == DBNull.Value
+                            ? null : reader["LoggedInUserRole"].ToString()
+                    };
+
+                    result.Add(dto);
+                }
+
+                return ApiResponse<List<TransferDetailsDTO>>.Ok(result,"Transfer property verification data fetched successfully.");
+
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<List<TransferDetailsDTO>>.Fail(
+                    $"Error while fetching transfer property verification data: {ex.Message}");
+            }
+        }
+
+        public async Task<ApiResponse<bool>> VerifyByClerkForTransferProperty(ClerkVerificationDto dto)
+        {
+            try
+            {
+                var record = await _context.TransferDetails.FirstOrDefaultAsync(x => x.ID == dto.Id );
+
+                if (record == null)
+                    return ApiResponse<bool>.Fail("Record not found");
+
+                if (dto.Decision == "sendback" && string.IsNullOrWhiteSpace(dto.Remarks))
+                    return ApiResponse<bool>.Fail("Remarks required for send back");
+
+                string role = string.IsNullOrWhiteSpace(dto.Role) ? "Clerk" : dto.Role;
+
+                if (role.Equals("Clerk", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (record.Status == 2)
+                        return ApiResponse<bool>.Fail("Already verified by clerk");
+
+                    if (dto.Decision == "approve")
+                    {
+                        record.Status = 2;
+                    }
+                    else if (dto.Decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+                else if (role.Equals("Senior Assistant", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (record.Status == 3)
+                        return ApiResponse<bool>.Fail("Already verified by assistant");
+
+                    if (dto.Decision == "approve")
+                    {
+                        record.Status = 3;
+                    }
+                    else if (dto.Decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+                else
+                {
+                    return ApiResponse<bool>.Fail("Invalid role for verification");
+                }
+
+                record.ModifiedBy = dto.ModifiedBy;
+                record.ModifiedDate = DateTime.Now;
+
+                await _context.SaveChangesAsync();
+
+                return ApiResponse<bool>.Ok(true, "Action completed successfully");
+            }
+            catch (Exception ex)
+            {
+                var message = ex.Message;
+                if (ex.InnerException != null)
+                {
+                    message += " | Inner: " + ex.InnerException.Message;
+                    if (ex.InnerException.InnerException != null)
+                    {
+                        message += " | Detail: " + ex.InnerException.InnerException.Message;
+                    }
+                }
+                return ApiResponse<bool>.Fail(message);
+            }
+        }
+
     }
 }
+
