@@ -99,7 +99,11 @@
         <span class="text-muted small">Loading your properties...</span>
     </div>
 
-    <div class="card-body p-0 bg-surface" *ngIf="!isLoading">
+    <div *ngIf="errorMessage && !isLoading" class="alert alert-danger m-3" role="alert">
+        {{ errorMessage }}
+    </div>
+
+    <div class="card-body p-0 bg-surface" *ngIf="!isLoading && !errorMessage">
         <div class="table-wrapper">
             <div class="table-responsive table-scroll">
                 <table class="table table-hover align-middle mb-0 table-verification">
