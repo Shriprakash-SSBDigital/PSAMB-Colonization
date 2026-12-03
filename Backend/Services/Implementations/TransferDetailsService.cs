@@ -89,8 +89,6 @@ namespace Backend.Services.Implementations
                 _context.TransferDetails.Add(transfer);
                 await _context.SaveChangesAsync();
 
-                _context.TransferDetails.Add(transfer);
-                await _context.SaveChangesAsync();
 
                 return ApiResponse<TransferDetailsDTO>.Ok(dto, "Transfer submitted successfully.");
             }
