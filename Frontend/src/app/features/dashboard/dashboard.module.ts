@@ -167,10 +167,26 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'transfer-property',
             canActivate: [RoleGuard],
-            data: { roles: ['User'] },
+            data: { roles: ['User', 'Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
             loadComponent: () =>
               import('../transfer-property/transfer-property')
                 .then((m) => m.TransferProperty),
+          },
+          {
+            path: 'transfer-property-verification',
+            canActivate: [RoleGuard],
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            loadComponent: () =>
+              import('../transfer-property-verification/transfer-property-verification')
+                .then((m) => m.TransferPropertyVerification),
+          },
+          {
+            path: 'transfer-application-status',
+            canActivate: [RoleGuard],
+            data: { roles: ['User'] },
+            loadComponent: () =>
+              import('../transfer-application-status/transfer-application-status')
+                .then((m) => m.TransferApplicationStatus),
           }
         ]
       }

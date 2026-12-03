@@ -1,6 +1,6 @@
 <main class="bg-light py-3 py-lg-4">
   <div class="container-xl">
-    <form [formGroup]="propertyForm" novalidate>
+    <form [formGroup]="propertyForm" (ngSubmit)="onSubmit()" novalidate>
     <div class="bg-white rounded-4 p-3 p-lg-4 mb-3 border shadow-sm">
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
         <div>
@@ -19,8 +19,8 @@
               formControlName="transferType"
               (change)="onTransferTypeChange($event)">
               <option value="" disabled>Select Transfer Type</option>
-              @for (case of TransferCases; track case.key) {
-                <option [value]="case.key">{{ case.label }}</option>
+              @for (transferType of transferTypes; track transferType.id) {
+                <option [value]="transferType.id">{{ transferType.transferTypeName }}</option>
               }
             </select>
             @if (isTransferTypeInvalid()) {
@@ -471,7 +471,7 @@
                 class="form-control bg-light rounded-3 font-monospace text-uppercase custom-input-color"
                 placeholder="ABCDE1234F" formControlName="panNo" [readonly]="isOwnerInfoReadOnly"
                 [class.is-invalid]="isInvalid('panNo')" />
-              @if (isInvalid('panNo')) { <div class="invalid-feedback">PAN no. is required.</div> }
+              @if (isInvalid('panNo')) { <div class="invalid-feedback">Enter a valid PAN number</div> }
             </div>
 
             <div class="col-md-6 col-xl-3">
@@ -496,7 +496,7 @@
               @if (isInvalid('panProof')) { <div class="invalid-feedback d-block">JPEG, JPG, PNG or PDF files only.</div> }
             </div>
             
-            @if (selectedTransferType === 'death'){
+            @if (selectedTransferType === '2'){
             <div class="col-md-6 col-xl-3">
               <div class="d-flex justify-content-between align-items-center">
                 <label for="panProof" class="form-label small text-dark fw-semibold text-uppercase">Will Options <span class="text-danger">*</span></label>
@@ -521,6 +521,9 @@
                   </label>
                 </div>
               </div>
+              @if (hasWillOptionError()) {
+              <div class="invalid-feedback d-block">Please select a Will option.</div>
+              }
             </div>
           }
           </div>
@@ -553,7 +556,11 @@
                     <div class="d-flex align-items-center gap-2">
                       <input [id]="document.key + 'File'" type="file"
                         class="form-control bg-white rounded-3 custom-input-color" [accept]="allowedFileTypes"
+                        [class.is-invalid]="isInvalid(document.key + 'File')"
                         (change)="onFileChange($event, document.key + 'File', document.key)" />
+                      @if (uploadingStates[document.key]) {
+                      <span class="spinner-border spinner-border-sm text-success" role="status" aria-hidden="true"></span>
+                      }
                       @if (propertyForm.get(document.key + 'File')?.value || uploadedDocData[document.key]?.fileUrl ||
                       uploadedDocData[document.key]?.relativePath) {
                       <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 rounded-2 text-nowrap"
@@ -563,21 +570,30 @@
                       </button>
                       }
                     </div>
+                    @if (isInvalid(document.key + 'File')) {
+                    <div class="invalid-feedback d-block">JPEG, JPG, PNG or PDF files only.</div>
+                    }
                   </div>
                 </div>
               </div>
             </div>
             }
           </div>
+          @if (hasDocumentError()) {
+          <div class="invalid-feedback d-block mt-3">
+            Please select and upload the document for the chosen transfer type.
+          </div>
+          }
         </div>
       </section>
       }
 
       <div class="d-flex flex-column flex-sm-row justify-content-end gap-3 mb-4">
         <button type="button" class="btn btn-outline-secondary rounded-3 px-4 py-2 fw-semibold"
-          (click)="resetForm()">Cancel</button>
-        <button type="submit" class="btn btn-success rounded-3 px-4 py-2 fw-semibold shadow-sm">
-          Transfer Property
+          [disabled]="isSubmitting" (click)="resetForm()">Cancel</button>
+        <button type="submit" class="btn btn-success rounded-3 px-4 py-2 fw-semibold shadow-sm"
+          [disabled]="isSubmitting">
+          {{ isSubmitting ? 'Submitting...' : 'Transfer Property' }}
         </button>
       </div>
     </form>

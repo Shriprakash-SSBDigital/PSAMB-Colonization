@@ -1450,6 +1450,158 @@ namespace Backend.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Models.Entities.TransferDetails", b =>
+                {
+                    b.Property<int>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ID"));
+
+                    b.Property<string>("AadharNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AllotteeAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("AllotteeCityId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AllotteeCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("AllotteeDistrictId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AllotteeEmail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AllotteeFatherName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AllotteeMobileNo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AllotteeName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("AllotteeStateId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("BForm")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("BranchId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("ConveyanceDeed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("DeathCertificate")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("DistrictId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("LastPaymentReceipt")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("LegalHeirCertificate")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("MandiId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("NOCFromConcernedBank")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("NoDueCertificate")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PanDocument")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PanNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("PartnershipDeed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("PermissionToSellCertificate")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("PlotNo")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlotSize")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("PlotTypeId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("PowerOfAttorney")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("PropertyID")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Remarks")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool?>("RequiredNotarizedDocument")
+                        .HasColumnType("bit");
+
+                    b.Property<bool?>("SaleDeed")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("TransferTypeID")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("WillOption")
+                        .HasColumnType("bit");
+
+                    b.HasKey("ID");
+
+                    b.ToTable("TransferDetails");
+                });
+
+            modelBuilder.Entity("Backend.Models.Entities.TransferType", b =>
+                {
+                    b.Property<int?>("ID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int?>("ID"));
+
+                    b.Property<string>("TransferTypeName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("ID");
+
+                    b.ToTable("TransferType");
+                });
+
             modelBuilder.Entity("Backend.Models.Entities.UserPropertyRegistration", b =>
                 {
                     b.Property<int>("KnowyourPropertyAllotteeId")

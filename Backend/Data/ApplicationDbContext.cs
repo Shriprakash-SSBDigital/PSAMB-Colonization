@@ -45,6 +45,9 @@ public class ApplicationDbContext : IdentityDbContext<IdentityApplicationUser>
     public DbSet<UserDocument> UserDocuments { get; set; }
     public DbSet<PropertyTimelineHistory> PropertyTimelineHistory { get; set; }
 
+    public DbSet<TransferDetails> TransferDetails { get; set; }
+    public DbSet<TransferType> TransferType { get; set; }
+
 
     public DbSet<HRMSData> HRMSDatas => Set<HRMSData>();
     protected override void OnModelCreating(ModelBuilder builder)
