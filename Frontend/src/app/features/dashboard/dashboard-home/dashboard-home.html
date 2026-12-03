@@ -121,7 +121,10 @@
                             </div>
                         </div>
                         <div class="mb-2">
-                            <h3 class="fw-bolder text-success mb-0 display-6 fs-3" [appCountUp]="forfeitedProperties" appCountUpSuffix="+"></h3>
+                            <h3 *ngIf="forfeitedProperties > 0; else forfeitedPropertiesUnavailable" class="fw-bolder text-success mb-0 display-6 fs-3" [appCountUp]="forfeitedProperties" appCountUpSuffix="+"></h3>
+                            <ng-template #forfeitedPropertiesUnavailable>
+                                <h3 class="fw-bolder text-success mb-0 display-6 fs-3">N/A</h3>
+                            </ng-template>
                             <span class="text-muted small">Cancelled / defaulted plots</span>
                         </div>
                     </div>
@@ -198,7 +201,10 @@
                             </div>
                         </div>
                         <div class="my-2">
-                            <h3 class="fw-bolder text-success mb-1 fs-2">{{ ndcIssuedTillDate | number }}</h3>
+                            <h3 *ngIf="ndcIssuedTillDate > 0; else ndcIssuedUnavailable" class="fw-bolder text-success mb-1 fs-2">{{ ndcIssuedTillDate | number }}</h3>
+                            <ng-template #ndcIssuedUnavailable>
+                                <h3 class="fw-bolder text-success mb-1 fs-2">N/A</h3>
+                            </ng-template>
                             <p class="text-muted small mb-0">Total properties with 100% dues cleared</p>
                         </div>
                     </div>

@@ -49,4 +49,13 @@ export class Sidebar implements OnInit {
   toggleSidebar() {
     this.isCollapsed = !this.isCollapsed;
   }
+
+  getSubMenuRoute(route: string): string {
+    return route.trim() ? route : '/coming-soon';
+  }
+
+  // Temporary: placeholder menu items share /coming-soon, so they should not all appear active.
+  hasConfiguredRoute(route: string): boolean {
+    return !!route.trim();
+  }
 }
