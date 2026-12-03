@@ -81,6 +81,8 @@ namespace Backend.Services.Implementations
                     RequiredNotarizedDocument = dto.RequiredNotarizedDocument,
 
                     Status = 1,
+                    IsActive = true,
+                    IsDeleted = false,
                     CreatedBy = dto.CreatedBy,
                     CreatedDate = DateTime.Now,
                     //SessionId = dto.SessionId
