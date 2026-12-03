@@ -27,11 +27,13 @@ namespace Backend.Services.Implementations
         private readonly ApplicationDbContext _context;
         private readonly IConfiguration _config;
         private readonly IPropertyBidderRegistration _service;
-        public ReportService(ApplicationDbContext context, IConfiguration config, IPropertyBidderRegistration service)
+        private readonly IWebHostEnvironment _environment;
+        public ReportService(ApplicationDbContext context, IConfiguration config, IPropertyBidderRegistration service, IWebHostEnvironment environment)
         {
             _context = context;
             _config = config;
             _service = service;
+            _environment = environment;
         }
 
         public async Task<ApiResponse<PagedResponse<ReportDto>>> GetMandiWiseAllotmentSummaryAsync(int districtId, int branchId, int mandiId, int pageNumber = 1, int pageSize = 10, DateTime? fromDate = null, DateTime? toDate = null)
@@ -2141,8 +2143,7 @@ namespace Backend.Services.Implementations
             try
             {
                 var response = await _service.GetPropertyDetailsByMandiPlot(MandiId, PlotTypeId, PlotNo, PlotSize, isSold);
-
-                string filePath = Path.Combine(Directory.GetCurrentDirectory(), "PdfContent", "plotdetail.html");
+                string filePath = Path.Combine(_environment.ContentRootPath, "PdfContent", "plotdetail.html");
                 string html = await File.ReadAllTextAsync(filePath);
 
                 var initialDeposits = response.Data?.Installments?.Where(x => x.AmountTypeId == 1).ToList();
@@ -2396,7 +2397,7 @@ namespace Backend.Services.Implementations
             try
             {
                 var response = await _service.GetPropertyEAuctionDetailsByPropertyCodeAsync(propertyCode, isSold);
-                string filePath = Path.Combine(Directory.GetCurrentDirectory(), "PdfContent", "propertydetailsreport.html");
+                string filePath = Path.Combine(_environment.ContentRootPath, "PdfContent", "propertydetailsreport.html");
                 string html = await File.ReadAllTextAsync(filePath);
 
                 var initialDeposits = response.Data?.Installments?.Where(x => x.AmountTypeId == 1).ToList();
