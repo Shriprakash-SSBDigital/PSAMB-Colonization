@@ -1,9 +1,11 @@
 import { Component, OnInit, HostListener, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService } from 'primeng/api';
 import { Propertybidderregn } from '../../core/service/Property-Bidder-RegnService/propertybidderregn';
 import { Userservice } from '../../core/service/UserService/userservice';
 import { Common } from '../../core/service/CommonService/common';
@@ -25,10 +27,11 @@ export interface DocumentConfig {
 
 @Component({
   selector: 'app-transfer-property',
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ConfirmDialogModule],
   standalone: true,
   templateUrl: './transfer-property.html',
   styleUrl: './transfer-property.scss',
+  providers: [ConfirmationService],
 })
 export class TransferProperty implements OnInit {
 
@@ -200,6 +203,17 @@ export class TransferProperty implements OnInit {
   uploadingStates: Record<string, boolean> = {};
   uploadedDocData: Record<string, { userDocumentId: number; storedFileName: string; relativePath: string; fileUrl: string }> = {};
 
+  // View / Verification mode state
+  isViewMode = false;
+  isVerificationMode = false;
+  verificationId: number | null = null;
+  verificationStatus: 'pending' | 'verified' | 'objection' = 'pending';
+  remarksReadOnly = '';
+  decisionForm!: FormGroup;
+  activeDecision: 'approve' | 'reject' | null = null;
+  showValidationHint = false;
+  submittingDecision = false;
+
   constructor(
     private fb: FormBuilder,
     private service: Propertybidderregn,
@@ -209,6 +223,8 @@ export class TransferProperty implements OnInit {
     private fileService: FileService,
     private toastr: ToastrService,
     private route: ActivatedRoute,
+    private router: Router,
+    private confirmationService: ConfirmationService,
     private cdr: ChangeDetectorRef
   ) {
     const documentControls = this.commonDocuments.reduce<Record<string, unknown>>((controls, document) => {
@@ -356,7 +372,276 @@ export class TransferProperty implements OnInit {
       }
     });
 
+    this.decisionForm = this.fb.group({
+      decision: [null, Validators.required],
+      remarks: [''],
+    });
+
+    this.route.queryParams.subscribe((params) => {
+      const mode = params['mode'];
+      this.isVerificationMode = mode === 'verify';
+      this.isViewMode = mode === 'view' || this.isVerificationMode;
+
+      if (this.isViewMode || mode === 'edit') {
+        this.loadProfileAndPatchOwnerInfo(false);
+        this.isOwnerInfoReadOnly = this.isViewMode;
+        if (this.isViewMode) {
+          this.propertyForm.disable({ emitEvent: false });
+        }
+
+        const stateData = history.state?.registrationData;
+        if (stateData) {
+          this.patchTransferData(stateData);
+        } else if (params['id']) {
+          const targetId = Number(params['id']);
+          const createdBy = String(params['createdBy'] || '');
+          this.transferService.GetTransferPropertyVerification(createdBy, '', '0', 0, 0).subscribe({
+            next: (res: any) => {
+              const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+              const match = list.find((item: any) => Number(item?.id ?? item?.Id) === targetId);
+              if (match) {
+                this.patchTransferData(match);
+              }
+            },
+          });
+        }
+      } else {
     this.loadProfileAndPatchOwnerInfo(true);
+      }
+    });
+  }
+
+  get remarksControl(): AbstractControl {
+    return this.decisionForm.get('remarks')!;
+  }
+
+  get showRemarksReadOnly(): boolean {
+    return this.isVerificationMode && this.verificationStatus === 'objection';
+  }
+
+  get isAlreadyVerified(): boolean {
+    return this.isVerificationMode && this.verificationStatus === 'verified';
+  }
+
+  get showActionButtons(): boolean {
+    return this.isVerificationMode && this.verificationStatus === 'pending';
+  }
+
+  patchTransferData(d: any): void {
+    if (!d) return;
+    this.propertyData = d;
+    this.verificationId = Number(d.id ?? d.Id ?? 0) || null;
+
+    const statusId = Number(d.status ?? d.Status ?? 0);
+    const statusName = String(d.statusName ?? d.StatusName ?? '').toLowerCase();
+    if (statusId === 7 || statusName.includes('objection') || statusName.includes('reject')) {
+      this.verificationStatus = 'objection';
+      this.remarksReadOnly = d.remarks ?? d.Remarks ?? '';
+    } else if (statusId === 2 || statusId === 3 || statusId === 4 || statusName.includes('verified') || statusName.includes('approved')) {
+      this.verificationStatus = 'verified';
+    } else {
+      this.verificationStatus = 'pending';
+    }
+
+    const transferTypeId = d.transferTypeID ?? d.transferTypeId ?? '';
+    this.selectedTransferType = transferTypeId !== '' && transferTypeId !== null && transferTypeId !== undefined
+      ? String(transferTypeId)
+      : '';
+
+    if (this.selectedTransferType === '2') {
+      if (d.willOption === true || d.willOption === 'true' || d.willOption === 1) {
+        this.selectedWillOption = 'withWill';
+      } else if (d.willOption === false || d.willOption === 'false' || d.willOption === 0) {
+        this.selectedWillOption = 'withoutWill';
+      } else {
+        this.selectedWillOption = '';
+      }
+    } else {
+      this.selectedWillOption = '';
+    }
+
+    const districtId = d.districtId ?? d.DistrictId ?? '';
+    const branchId = d.branchId ?? d.BranchId ?? '';
+    const mandiId = d.mandiId ?? d.MandiId ?? '';
+    const plotTypeId = d.plotTypeId ?? d.PlotTypeId ?? '';
+    const plotNo = d.plotNo ?? d.PlotNo ?? d.plotNumber ?? '';
+    const plotSize = d.plotSize ?? d.PlotSize ?? '';
+    const ownerStateId = d.ownerStateID ?? d.allotteeStateId ?? d.state ?? '';
+    const ownerDistrictId = d.ownerDistrtictID ?? d.allotteeDistrictId ?? d.ownerDistrict ?? '';
+    const ownerCityId = d.ownerCityID ?? d.allotteeCityId ?? d.city ?? '';
+
+    const docFlagMap: Record<string, unknown> = {
+      conveyanceDeed: d.conveyanceDeed,
+      saleDeed: d.saleDeed,
+      powerOfAttorney: d.powerOfAttorney,
+      partnershipDeed: d.partnershipDeed,
+      deathCertificate: d.deathCertificate,
+      legalHeirCertificate: d.legalHeirCertificate,
+      bankNoc: d.nocFromConcernedBank,
+      requiredNotarizedDoc: d.requiredNotarizedDocument,
+    };
+
+    const patchValues: Record<string, any> = {
+      transferType: this.selectedTransferType,
+      deathWillOption: this.selectedWillOption,
+      allotteeCode: d.allotteeCode || d.propertyCode || '',
+      districtId,
+      branchId,
+      mandiId,
+      plotTypeId,
+      plotNumber: plotNo,
+      plotSize,
+      currentOwnerName: d.currentOwnerName || d.allotteeName || '',
+      guardianName: d.fatherHusbandName || d.allotteeFatherName || '',
+      mobileNumber: d.mobileNumber || d.allotteeMobileNo || '',
+      email: d.email || d.allotteeEmail || '',
+      state: ownerStateId,
+      ownerDistrict: ownerDistrictId,
+      city: ownerCityId,
+      address: d.address || d.allotteeAddress || '',
+      aadhaarNumber: this.normalizeAadhaarValue(d.aadhaarNumber || d.aadharNumber || ''),
+      panNo: d.panNumber || d.panNo || '',
+    };
+
+    this.commonDocuments.forEach((doc) => {
+      const val = docFlagMap[doc.key];
+      if (val === true || val === 1 || val === '1' || val === 'true') {
+        patchValues[`${doc.key}Selected`] = true;
+      }
+    });
+
+    this.propertyForm.patchValue(patchValues, { emitEvent: false });
+    this.maskPatchedAadhaar();
+
+    if (this.isViewMode) {
+      this.propertyForm.disable({ emitEvent: false });
+    }
+
+    const tasks: Record<string, any> = {};
+    if (districtId) tasks['marketCommittees'] = this.service.getPropertyMandiBranchesByDistrict(districtId);
+    if (branchId) tasks['mandis'] = this.service.getPropertyMandiBranchesByBranchId(branchId);
+    if (mandiId) tasks['plotTypes'] = this.service.getPropertyPlotTypesAsync(mandiId);
+    if (mandiId && plotTypeId) tasks['plotNumbers'] = this.service.getPlotsByPlotTypesAsync(mandiId, plotTypeId);
+    if (mandiId && plotTypeId && plotNo) tasks['plotSizes'] = this.userService.GetMandiPlotSizeByPlotNo(mandiId, plotTypeId, plotNo);
+    if (ownerStateId) tasks['ownerDistricts'] = this.commonService.getAllDistrict(ownerStateId);
+    if (ownerDistrictId) tasks['cities'] = this.commonService.GetAllCityByDistrictID(ownerDistrictId);
+
+    if (Object.keys(tasks).length > 0) {
+      forkJoin(tasks).subscribe({
+        next: (resps: any) => {
+          if (resps.marketCommittees) this.marketCommittees = resps.marketCommittees?.data || resps.marketCommittees || [];
+          if (resps.mandis) this.mandis = resps.mandis?.data || resps.mandis || [];
+          if (resps.plotTypes) this.plotTypes = resps.plotTypes?.data || resps.plotTypes || [];
+          if (resps.plotNumbers) this.plotNumbers = resps.plotNumbers?.data || resps.plotNumbers || [];
+          if (resps.plotSizes) this.plotSizes = resps.plotSizes?.data || resps.plotSizes || [];
+          if (resps.ownerDistricts) this.bidderDistricts = resps.ownerDistricts?.data || resps.ownerDistricts || [];
+          if (resps.cities) this.cities = resps.cities?.data || resps.cities || [];
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    const applicantId = Number(d.createdBy || d.applicantId || this.route.snapshot.queryParams['createdBy'] || 0);
+    if (applicantId > 0) {
+      this.loadApplicantDocuments(applicantId);
+    }
+
+    this.cdr.detectChanges();
+  }
+
+  private loadApplicantDocuments(applicantId: number): void {
+    const propertyDocReverseMap: Record<number, string> = {};
+    Object.entries(this.documentTypeMap).forEach(([key, typeId]) => {
+      propertyDocReverseMap[typeId] = key;
+    });
+    const idDocReverseMap: Record<number, string> = {
+      1: 'aadhaarProof',
+      5: 'panProof',
+    };
+
+    this.userService.GetUserDocumentsByUserIDAsync(applicantId).subscribe({
+      next: (res: any) => {
+        if (!res?.success || !Array.isArray(res.data)) return;
+        res.data.forEach((item: any) => {
+          const docKey = item.documentCategoryId === 2
+            ? idDocReverseMap[item.documentTypeId]
+            : propertyDocReverseMap[item.documentTypeId];
+
+          if (docKey) {
+            this.uploadedDocData[docKey] = {
+              userDocumentId: item.userDocumentId,
+              storedFileName: item.storedFileName,
+              relativePath: item.relativePath,
+              fileUrl: item.fileUrl || item.relativePath,
+            };
+            const selectedControl = this.propertyForm.get(`${docKey}Selected`);
+            if (selectedControl && !selectedControl.value) {
+              selectedControl.setValue(true, { emitEvent: false });
+            }
+          }
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  onDecisionChange(decision: 'approve' | 'reject'): void {
+    this.activeDecision = decision;
+    this.decisionForm.get('decision')?.setValue(decision);
+
+    if (decision === 'reject') {
+      this.remarksControl.setValidators([Validators.required, Validators.minLength(10)]);
+    } else {
+      this.remarksControl.clearValidators();
+    }
+    this.remarksControl.updateValueAndValidity();
+    this.showValidationHint = false;
+  }
+
+  handleApprove(): void {
+    this.onDecisionChange('approve');
+
+    this.confirmationService.confirm({
+      header: 'Confirm Approval',
+      message: 'Are you sure you want to approve this transfer property verification?',
+      icon: 'fa-solid fa-circle-question text-success fs-4 me-2',
+      acceptLabel: 'Yes, Approve',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'btn btn-success px-3',
+      rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
+      accept: () => {
+        this.toastr.success('Transfer property approved', 'Approved');
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  handleReject(): void {
+    this.onDecisionChange('reject');
+    
+
+    if (this.remarksControl.invalid) {
+      this.showValidationHint = true;
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Confirm Rejection',
+      message: 'Are you sure you want to reject this transfer property verification?',
+      icon: 'fa-solid fa-circle-question text-danger fs-4 me-2',
+      acceptLabel: 'Yes, Reject',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'btn btn-danger px-3',
+      rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
+      accept: () => {
+        this.toastr.info('Transfer property rejected', 'Rejected');
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  goBackToVerification(): void {
+    this.router.navigate(['/transfer-property-verification']);
   }
 
   private loadTransferTypes(): void {
@@ -617,6 +902,7 @@ export class TransferProperty implements OnInit {
 
   // District Dropdown
   toggleDistrictDropdown(event: Event) {
+    if (this.isViewMode) return;
     event.stopPropagation();
     if (!this.isDistrictDropdownOpen) {
       this.closeAllDropdowns();
@@ -642,7 +928,7 @@ export class TransferProperty implements OnInit {
     const value = this.propertyForm?.get('districtId')?.value;
     if (value === undefined || value === null || value === '') return '';
     const selected = this.districts?.find(d => String(d.districtId) === String(value));
-    return selected ? selected.districtName : '';
+    return selected ? selected.districtName : (this.isViewMode ? (this.propertyData?.districtName || '') : '');
   }
 
   isDistrictSelected(item: any): boolean {
@@ -653,6 +939,7 @@ export class TransferProperty implements OnInit {
 
   // Market Committee Dropdown
   toggleMarketCommitteeDropdown(event: Event) {
+    if (this.isViewMode) return;
     event.stopPropagation();
     if (!this.isMarketCommitteeDropdownOpen) {
       this.closeAllDropdowns();
@@ -681,7 +968,7 @@ export class TransferProperty implements OnInit {
       const id = c?.marketCommitteeId ?? c?.id ?? c?.branchId;
       return String(id) === String(value);
     });
-    if (!selected) return '';
+    if (!selected) return this.isViewMode ? (this.propertyData?.branchName || '') : '';
     return selected.marketCommitteeName ?? selected.name ?? selected.branchName ?? selected;
   }
 
@@ -694,6 +981,7 @@ export class TransferProperty implements OnInit {
 
   // Mandi Dropdown
   toggleMandiDropdown(event: Event) {
+    if (this.isViewMode) return;
     event.stopPropagation();
     if (!this.isMandiDropdownOpen) {
       this.closeAllDropdowns();
@@ -722,7 +1010,7 @@ export class TransferProperty implements OnInit {
       const id = m?.mandiId ?? m?.id ?? m;
       return String(id) === String(value);
     });
-    if (!selected) return '';
+    if (!selected) return this.isViewMode ? (this.propertyData?.mandiName || '') : '';
     return selected.mandiName ?? selected.name ?? selected;
   }
 
@@ -735,6 +1023,7 @@ export class TransferProperty implements OnInit {
 
   // Plot Type Dropdown
   togglePlotTypeDropdown(event: Event) {
+    if (this.isViewMode) return;
     event.stopPropagation();
     if (!this.isPlotTypeDropdownOpen) {
       this.closeAllDropdowns();
@@ -763,7 +1052,7 @@ export class TransferProperty implements OnInit {
       const id = t?.plotTypeId ?? t?.id ?? t;
       return String(id) === String(value);
     });
-    if (!selected) return '';
+    if (!selected) return this.isViewMode ? (this.propertyData?.plotType || '') : '';
     return selected.plotType ?? selected.plotTypeName ?? selected.name ?? selected;
   }
 
@@ -776,6 +1065,7 @@ export class TransferProperty implements OnInit {
 
   // Plot Number Dropdown
   togglePlotNumberDropdown(event: Event) {
+    if (this.isViewMode) return;
     event.stopPropagation();
     if (!this.isPlotNumberDropdownOpen) {
       this.closeAllDropdowns();
@@ -817,6 +1107,7 @@ export class TransferProperty implements OnInit {
 
   // Plot Size Dropdown
   togglePlotSizeDropdown(event: Event) {
+    if (this.isViewMode) return;
     event.stopPropagation();
     if (!this.isPlotSizeDropdownOpen) {
       this.closeAllDropdowns();
@@ -884,7 +1175,7 @@ export class TransferProperty implements OnInit {
     const value = this.propertyForm?.get('state')?.value;
     if (value === undefined || value === null || value === '') return '';
     const selected = this.states?.find(s => String(s.stateId || s.id || s) === String(value));
-    return selected ? (selected.stateName || selected.name || selected) : '';
+    return selected ? (selected.stateName || selected.name || selected) : (this.isViewMode ? (this.propertyData?.ownerStateName || '') : '');
   }
 
   isStateSelected(item: any): boolean {
@@ -922,7 +1213,7 @@ export class TransferProperty implements OnInit {
     if (value === undefined || value === null || value === '') return '';
     const list = this.bidderDistricts;
     const selected = list?.find(d => String(d.districtId || d.id || d) === String(value));
-    return selected ? (selected.districtName || selected.name || selected) : '';
+    return selected ? (selected.districtName || selected.name || selected) : (this.isViewMode ? (this.propertyData?.ownerDistrtictName || '') : '');
   }
 
   isOwnerDistrictSelected(item: any): boolean {
@@ -962,7 +1253,7 @@ export class TransferProperty implements OnInit {
       const id = c?.cityId ?? c?.CityId ?? c?.id ?? c?.Id ?? c;
       return String(id) === String(value);
     });
-    if (!selected) return '';
+    if (!selected) return this.isViewMode ? (this.propertyData?.ownerCityName || '') : '';
     return selected.cityName ?? selected.CityName ?? selected.name ?? selected.Name ?? selected;
   }
 
@@ -1182,6 +1473,16 @@ export class TransferProperty implements OnInit {
     } else {
       this.toastr.info('No document available to view.', 'Info');
     }
+  }
+
+  getDocumentPath(documentKey: string): string | null {
+    const document = this.uploadedDocData[documentKey];
+    return document?.relativePath || document?.fileUrl || null;
+  }
+
+  isDocumentUploaded(documentKey: string): boolean {
+    return !!this.propertyForm.get(`${documentKey}Selected`)?.value
+      || !!this.getDocumentPath(documentKey);
   }
 
   private getDocumentUrl(filePath: string): string {

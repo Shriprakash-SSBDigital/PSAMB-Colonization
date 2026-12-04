@@ -9,7 +9,7 @@ import { TransferService } from '../../core/service/TransferService/transfer-ser
 
 interface TransferPropertyModel {
   id: number;
-  createdBy: number | null;
+  createdBy: string | number | null;
   propertyNo: string;
   ownerName: string;
   district: string;
@@ -19,7 +19,7 @@ interface TransferPropertyModel {
   plotNumber: string;
   status: string;
   registrationDate: string;
-  registrationData?: Record<string, unknown>;
+  transferRegistrationData?: Record<string, unknown>;
 }
 
 @Component({
@@ -106,7 +106,7 @@ export class TransferPropertyVerification implements OnInit {
             plotNumber: String(item.plotNo ?? item.PlotNo ?? ''),
             status: this.mapStatus(item.statusName ?? item.StatusName, statusId),
             registrationDate: item.createdDate ?? item.CreatedDate ?? '',
-            registrationData: { ...item },
+            transferRegistrationData: { ...item },
           };
         });
 
@@ -267,8 +267,8 @@ applyFilter(): void {
 
   viewDetails(property: TransferPropertyModel): void {
     this.router.navigate(['/transfer-property'], {
-      queryParams: { id: property.id, createdBy: property.createdBy },
-      state: { registrationData: property.registrationData },
+      queryParams: { id: property.id, createdBy: property.createdBy, mode: 'verify' },
+      state: { registrationData: property.transferRegistrationData },
     });
   }
 
