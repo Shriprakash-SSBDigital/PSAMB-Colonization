@@ -156,6 +156,11 @@
                                         matTooltip="View Details" matTooltipPosition="above">
                                         <mat-icon>visibility</mat-icon>
                                     </button>
+
+                                    <button type="button" class="btn btn-action-icon" (click)="setSlot(property)"
+                                        matTooltip="Create Slot" matTooltipPosition="above">
+                                        <mat-icon>event</mat-icon>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -179,3 +184,73 @@
         [pageIndex]="pageIndex" showFirstLastButtons (page)="onPageChange($event)">
     </mat-paginator>
 </div>
+
+<!-- Create Slot Modal -->
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" *ngIf="isSlotModalOpen">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
+            <div class="modal-header slot-modal-header text-white py-3 px-4">
+                <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2">
+                    <mat-icon class="align-middle header-icon">event</mat-icon>
+                    <span>Create Slot</span>
+                </h6>
+                <button type="button" class="btn-close btn-close-white" aria-label="Close"
+                    (click)="closeSlotModal()"></button>
+            </div>
+
+            <div class="modal-body p-4 bg-white">
+                <div *ngIf="selectedSlotProperty" class="slot-property-summary rounded-3 p-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <div class="small text-muted">Property Code</div>
+                            <div class="fw-bold text-success">
+                                {{ selectedSlotProperty.propertyNo }}
+                                <span *ngIf="selectedSlotProperty.plotNumber" class="text-secondary fw-normal">
+                                    (Plot {{ selectedSlotProperty.plotNumber }})
+                                </span>
+                            </div>
+                        </div>
+                        <div class="text-md-end">
+                            <div class="small text-muted">Owner Name</div>
+                            <div class="fw-semibold text-dark">{{ selectedSlotProperty.ownerName }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-sm-6">
+                        <label for="slotDateInput" class="form-label fw-semibold small text-dark mb-1">
+                            Select Date <span class="text-danger">*</span>
+                        </label>
+                        <input id="slotDateInput" type="date" class="form-control rounded-3 custom-input-color"
+                            [min]="minSlotDate" [(ngModel)]="slotDate"
+                            [class.is-invalid]="slotSubmitted && !slotDate" />
+                        <div class="invalid-feedback" *ngIf="slotSubmitted && !slotDate">
+                            Please select a date.
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-sm-6">
+                        <label for="slotTimeInput" class="form-label fw-semibold small text-dark mb-1">
+                            Select Time <span class="text-danger">*</span>
+                        </label>
+                        <input id="slotTimeInput" type="time" class="form-control rounded-3 custom-input-color"
+                            [(ngModel)]="slotTime"
+                            [class.is-invalid]="slotSubmitted && !slotTime" />
+                        <div class="invalid-feedback" *ngIf="slotSubmitted && !slotTime">
+                            Please select a time.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-3 px-3 fw-semibold"
+                    (click)="closeSlotModal()">Cancel</button>
+                <button type="button" class="btn btn-create-slot rounded-3 px-4 fw-semibold"
+                    (click)="createSlot()">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop fade show" *ngIf="isSlotModalOpen"></div>

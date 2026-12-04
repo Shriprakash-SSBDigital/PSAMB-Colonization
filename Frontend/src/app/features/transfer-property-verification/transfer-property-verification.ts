@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { ToastrService } from 'ngx-toastr';
 import { TransferService } from '../../core/service/TransferService/transfer-service';
 
 interface TransferPropertyModel {
@@ -40,6 +41,7 @@ export class TransferPropertyVerification implements OnInit {
   constructor(
     private router: Router,
     private transferService: TransferService,
+    private toastr: ToastrService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -59,6 +61,14 @@ export class TransferPropertyVerification implements OnInit {
   selectedBranch = 'All';
   selectedDistrict = 'All';
   selectedMandi = 'All';
+
+  // Slot Modal State
+  isSlotModalOpen = false;
+  selectedSlotProperty: TransferPropertyModel | null = null;
+  slotDate = '';
+  slotTime = '';
+  slotSubmitted = false;
+  readonly minSlotDate = new Date().toISOString().split('T')[0];
 
   ngOnInit(): void {
     this.loadTransferProperties();
@@ -270,6 +280,30 @@ applyFilter(): void {
       queryParams: { id: property.id, createdBy: property.createdBy, mode: 'verify' },
       state: { registrationData: property.transferRegistrationData },
     });
+  }
+
+  setSlot(property?: TransferPropertyModel): void {
+    this.selectedSlotProperty = property ?? null;
+    this.slotDate = '';
+    this.slotTime = '';
+    this.slotSubmitted = false;
+    this.isSlotModalOpen = true;
+  }
+
+  closeSlotModal(): void {
+    this.isSlotModalOpen = false;
+    this.selectedSlotProperty = null;
+    this.slotSubmitted = false;
+  }
+
+  createSlot(): void {
+    this.slotSubmitted = true;
+    if (!this.slotDate || !this.slotTime) {
+      return;
+    }
+
+    this.toastr.success(`Slot created for ${this.slotDate} at ${this.slotTime}.`, 'Slot Created');
+    this.closeSlotModal();
   }
 
   OpenTotalRegistration(): void {

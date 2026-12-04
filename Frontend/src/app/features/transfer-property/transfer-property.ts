@@ -207,6 +207,7 @@ export class TransferProperty implements OnInit {
   isViewMode = false;
   isVerificationMode = false;
   verificationId: number | null = null;
+  verificationStatusId = 1;
   verificationStatus: 'pending' | 'verified' | 'objection' = 'pending';
   remarksReadOnly = '';
   decisionForm!: FormGroup;
@@ -427,21 +428,40 @@ export class TransferProperty implements OnInit {
     return this.isVerificationMode && this.verificationStatus === 'pending';
   }
 
+  get verificationStatusLabel(): string {
+    switch (this.verificationStatus) {
+      case 'verified': return 'Verified';
+      case 'objection': return 'Objection';
+      default: return 'Pending';
+    }
+  }
+
+  get verificationStatusClass(): string {
+    switch (this.verificationStatus) {
+      case 'verified': return 'bg-success-subtle text-success';
+      case 'objection': return 'bg-danger-subtle text-danger';
+      default: return 'bg-warning-subtle text-warning-emphasis';
+    }
+  }
+
   patchTransferData(d: any): void {
     if (!d) return;
     this.propertyData = d;
     this.verificationId = Number(d.id ?? d.Id ?? 0) || null;
 
-    const statusId = Number(d.status ?? d.Status ?? 0);
+    const rawStatusId = d.statusId ?? d.StatusId ?? d.status ?? d.Status ?? d.applicationStatusId ?? d.ApplicationStatusId;
     const statusName = String(d.statusName ?? d.StatusName ?? '').toLowerCase();
-    if (statusId === 7 || statusName.includes('objection') || statusName.includes('reject')) {
-      this.verificationStatus = 'objection';
-      this.remarksReadOnly = d.remarks ?? d.Remarks ?? '';
-    } else if (statusId === 2 || statusId === 3 || statusId === 4 || statusName.includes('verified') || statusName.includes('approved')) {
-      this.verificationStatus = 'verified';
-    } else {
-      this.verificationStatus = 'pending';
-    }
+    const statusId = Number(rawStatusId);
+    this.remarksReadOnly = d.remarks ?? d.Remarks ?? '';
+    this.setVerificationStatus(
+      Number.isFinite(statusId) && rawStatusId !== null && rawStatusId !== undefined
+        ? statusId
+        : statusName.includes('objection') || statusName.includes('reject')
+          ? 7
+          : statusName.includes('verified') || statusName.includes('approved')
+            ? this.getVerificationRole() === 'Senior Assistant' ? 3 : 2
+            : 1
+    );
 
     const transferTypeId = d.transferTypeID ?? d.transferTypeId ?? '';
     this.selectedTransferType = transferTypeId !== '' && transferTypeId !== null && transferTypeId !== undefined
@@ -610,8 +630,7 @@ export class TransferProperty implements OnInit {
       acceptButtonStyleClass: 'btn btn-success px-3',
       rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
       accept: () => {
-        this.toastr.success('Transfer property approved', 'Approved');
-        this.cdr.detectChanges();
+        // this.submitVerificationDecision('approve', '');
       },
     });
   }
@@ -634,10 +653,105 @@ export class TransferProperty implements OnInit {
       acceptButtonStyleClass: 'btn btn-danger px-3',
       rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
       accept: () => {
-        this.toastr.info('Transfer property rejected', 'Rejected');
-        this.cdr.detectChanges();
+        this.toastr.success('Transfer property verification rejected successfully.', 'Rejected');
+        // this.submitVerificationDecision('sendback', this.remarksControl.value);
       },
     });
+  }
+
+  // private submitVerificationDecision(decision: 'approve' | 'sendback', remarks: string): void {
+  //   if (!this.verificationId) {
+  //     this.toastr.error('Transfer verification ID is missing.', 'Error');
+  //     return;
+  //   }
+
+  //   this.submittingDecision = true;
+  //   const userId = this.getSessionUserId();
+  //   const role = this.getVerificationRole();
+  //   this.transferService.VerifyByClerkForTransferProperty({
+  //     id: this.verificationId,
+  //     decision,
+  //     remarks,
+  //     role,
+  //     userId,
+  //     modifiedBy: userId,
+  //     modifiedDate: new Date().toISOString(),
+  //   }).subscribe({
+  //     next: (res: any) => {
+  //       this.submittingDecision = false;
+  //       if (!res?.success) {
+  //         this.toastr.error(res?.message || 'Unable to update transfer verification.', 'Error');
+  //         return;
+  //       }
+
+  //       const statusId = decision === 'sendback'
+  //         ? 7
+  //         : role === 'Senior Assistant' ? 3 : 2;
+  //       this.remarksReadOnly = decision === 'sendback' ? remarks : '';
+  //       this.setVerificationStatus(statusId);
+  //       if (this.propertyData) {
+  //         this.propertyData.status = statusId;
+  //         this.propertyData.statusId = statusId;
+  //         this.propertyData.remarks = this.remarksReadOnly;
+  //       }
+  //       this.activeDecision = null;
+  //       this.toastr.success(
+  //         decision === 'approve' ? 'Transfer property approved.' : 'Transfer property returned with an objection.',
+  //         decision === 'approve' ? 'Approved' : 'Objection'
+  //       );
+  //       this.cdr.detectChanges();
+  //     },
+  //     error: (error: any) => {
+  //       this.submittingDecision = false;
+  //       console.error('Error submitting transfer verification decision:', error);
+  //       this.toastr.error(
+  //         error?.error?.message || 'Unable to update transfer verification.',
+  //         'Error'
+  //       );
+  //       this.cdr.detectChanges();
+  //     },
+  //   });
+  // }
+
+  private setVerificationStatus(statusId: number): void {
+    this.verificationStatusId = statusId;
+    if (statusId === 7) {
+      this.verificationStatus = 'objection';
+    } else if (
+      statusId === 3 || statusId === 4 ||
+      (statusId === 2 && this.getVerificationRole() !== 'Senior Assistant')
+    ) {
+      this.verificationStatus = 'verified';
+    } else {
+      this.verificationStatus = 'pending';
+    }
+  }
+
+  private getVerificationRole(): 'Clerk' | 'Senior Assistant' {
+    let role = '';
+    try {
+      const menus = sessionStorage.getItem('cp_menus');
+      if (menus) {
+        const user = JSON.parse(menus);
+        role = user?.profile?.roles?.[0] || user?.roles?.[0] || user?.role || '';
+      }
+    } catch (error) {
+      console.error('Error reading verification role:', error);
+    }
+
+    role = role || sessionStorage.getItem('role') || '';
+    if (!role) {
+      try {
+        const session = JSON.parse(sessionStorage.getItem('cp_session') || '{}');
+        role = session?.role || session?.userRole || '';
+      } catch (error) {
+        console.error('Error reading verification role from session:', error);
+      }
+    }
+
+    return role.toLowerCase().replace(/_/g, ' ').includes('senior assistant')
+      ? 'Senior Assistant'
+      : 'Clerk';
   }
 
   goBackToVerification(): void {
