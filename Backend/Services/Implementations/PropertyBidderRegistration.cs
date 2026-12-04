@@ -3660,7 +3660,7 @@ namespace Backend.Services.Implementations
                     decimal receivedAmount = extraBalanceAmount;
                     decimal TotalpenalityAmount = TotalPenaltyAppliedAmount;
                     TotalPenaltyAppliedAmount = 0m;
-                    decimal DueAmount = installmentAmount;
+                    decimal DueAmount = installmentAmount +TotalpenalityAmount;
 
                     int delayDays = 0;
                     // int PenalityRateInPercent = 10;
