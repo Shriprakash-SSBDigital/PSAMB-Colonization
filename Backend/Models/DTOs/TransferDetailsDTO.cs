@@ -5,8 +5,8 @@ namespace Backend.Models.DTOs
     public class TransferDetailsDTO
     {
             public int? Id { get; set; }
-            //public string? PropertyCode { get; set; }
-            //public int? PropertyId { get; set; }
+            public string? PropertyCode { get; set; }
+            public int? PropertyId { get; set; }
 
             public int MandiId { get; set; }
             public int BranchId { get; set; }
@@ -65,6 +65,8 @@ namespace Backend.Models.DTOs
             public string? ModifiedUserName { get; set; }
             public string? Label { get; set; }
             public string? LoggedInUserRole { get; set; }
+            public string? TokenNo { get; set; }
+
 
     }
     public class TransferTypeDTO
@@ -72,4 +74,27 @@ namespace Backend.Models.DTOs
         public int? ID { get; set; }
         public string? TransferTypeName { get; set; }
     }
+
+
+    public class UserDocumentDto
+    {
+        public int UserDocumentId { get; set; }
+        public long? ApplicantId { get; set; }
+        public string? TempSessionId { get; set; }
+        public int DocumentCategoryId { get; set; }
+        public int DocumentTypeId { get; set; }
+        public string? DocumentNumber { get; set; }
+        public string? OriginalFileName { get; set; }
+        public string StoredFileName { get; set; } = string.Empty;
+        public string? FileExtension { get; set; }
+        public long FileSize { get; set; }
+        public string RelativePath { get; set; } = string.Empty;
+        public string FolderPath { get; set; } = string.Empty;
+        public string? ContentType { get; set; }
+        public bool IsActive { get; set; } = true;
+        public bool IsDeleted { get; set; } = false;
+        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public string? CreatedBy { get; set; }
+    }
+
 }
