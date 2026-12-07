@@ -11,7 +11,7 @@ import { TransferService } from '../../core/service/TransferService/transfer-ser
 interface TransferPropertyModel {
   id: number;
   createdBy: string | number | null;
-  propertyNo: string;
+  propertyCode : string;
   ownerName: string;
   district: string;
   branch: string;
@@ -107,7 +107,7 @@ export class TransferPropertyVerification implements OnInit {
           return {
             id: Number(item.id ?? item.Id ?? 0),
             createdBy: item.createdBy ?? item.CreatedBy ?? null,
-            propertyNo: propertyNumber == null ? 'N/A' : String(propertyNumber),
+            propertyCode: propertyNumber == null ? 'N/A' : String(propertyNumber),
             ownerName: item.currentOwnerName ?? item.CurrentOwnerName ?? 'N/A',
             district: item.districtName ?? item.DistrictName ?? 'N/A',
             branch: item.branchName ?? item.BranchName ?? 'N/A',
@@ -241,7 +241,7 @@ applyFilter(): void {
     this.pageIndex = 0;
     this.filteredPropertyList = this.propertyList.filter(property => {
       const matchesSearch =
-        property.propertyNo.toLowerCase().includes(this.searchText.toLowerCase());
+        property.propertyCode.toLowerCase().includes(this.searchText.toLowerCase());
 
       const matchesStatus =
         this.selectedStatus === 'All' ||

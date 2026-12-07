@@ -17,6 +17,7 @@ import { IdleTimeoutService } from '../../../core/service/idle-timeout.service';
 import { FileService } from '../../../core/service/FileService/file-service';
 import { ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 interface EntityType {
   id: string;
@@ -33,7 +34,7 @@ interface ResetPasswordModel {
 @Component({
   selector: 'app-signup-signin',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatIconModule, MatButtonModule, MatCardModule, PersonalDetails, DocumentsAndAddress, BusinessDetails, Procurement,ConfirmDialogModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatIconModule, MatButtonModule, MatCardModule, PersonalDetails, DocumentsAndAddress, BusinessDetails, Procurement,ConfirmDialogModule, MatTooltipModule],
   providers: [ConfirmationService],
   templateUrl: './signup-signin.html',
   styleUrl: './signup-signin.css',

@@ -503,6 +503,11 @@
         <div class="summary-block">
            
             <p class="mb-2">
+            Penality Date : 
+            <span class="fw-semibold">{{ balanceData.penaltyOrderDate }}</span>
+            </p>
+
+            <p class="mb-2">
                Total 25% Amount Received (In ₹):
                 <span class="fw-semibold">₹{{ getTotal(balanceData.initialDeposits, 'amount') | number: '1.2-2':'en-IN'
                     }}</span>

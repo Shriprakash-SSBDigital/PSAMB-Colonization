@@ -768,6 +768,7 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
           finalBidPrice: 0,
           auctionDate: ''
         },
+        penaltyOrderDate: '',
         initialDeposits: [],
         dueInstallments: [],
         installmentReceipts: [],
@@ -878,6 +879,7 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
         finalBidPrice: Number(d.finalBidPrice) || 0,
         auctionDate: this.formatDate(d.auctionDate)
       },
+      penaltyOrderDate: this.formatDate(d.penaltyOrderDate ?? d.PenaltyOrderDate),
       initialDeposits,
       dueInstallments,
       installmentReceipts,

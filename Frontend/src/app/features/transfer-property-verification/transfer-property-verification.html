@@ -124,7 +124,7 @@
                         <tr *ngFor="let property of pagedPropertyList">
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <span class="fw-bold text-success">{{ property.propertyNo }}</span>
+                                    <span class="fw-bold text-success">{{ property.propertyCode }}</span>
                                 </div>
                             </td>
 
@@ -204,7 +204,7 @@
                         <div>
                             <div class="small text-muted">Property Code</div>
                             <div class="fw-bold text-success">
-                                {{ selectedSlotProperty.propertyNo }}
+                                {{ selectedSlotProperty.propertyCode }}
                                 <span *ngIf="selectedSlotProperty.plotNumber" class="text-secondary fw-normal">
                                     (Plot {{ selectedSlotProperty.plotNumber }})
                                 </span>
