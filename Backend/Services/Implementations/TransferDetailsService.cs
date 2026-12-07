@@ -142,11 +142,14 @@ namespace Backend.Services.Implementations
                         Id = reader["Id"] == DBNull.Value
                             ? 0 : Convert.ToInt32(reader["Id"]),
 
-                        //PropertyId = reader["PropertyID"] == DBNull.Value
-                        //    ? null : Convert.ToInt32(reader["PropertyID"]),
+                        ApplicantId = reader["ApplicantId"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["ApplicantId"]),
 
-                        //PropertyCode = reader["AllotteeCode"] == DBNull.Value
-                        //    ? null : reader["AllotteeCode"].ToString(),
+                        PropertyId = reader["PropertyID"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["PropertyID"]),
+
+                        PropertyCode = reader["PropertyCode"] == DBNull.Value
+                         ? null : reader["PropertyCode"].ToString(),
 
                         MandiId = reader["MandiId"] == DBNull.Value
                             ? 0 : Convert.ToInt32(reader["MandiId"]),
@@ -334,6 +337,7 @@ namespace Backend.Services.Implementations
                         record.Status = 7;
                         record.Remarks = dto.Remarks;
                     }
+
                     else
                     {
                         return ApiResponse<bool>.Fail("Invalid decision");
@@ -351,6 +355,11 @@ namespace Backend.Services.Implementations
                     else if (dto.Decision == "sendback")
                     {
                         record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else if (dto.Decision == "reject")
+                    {
+                        record.Status = 8;
                         record.Remarks = dto.Remarks;
                     }
                     else
@@ -382,6 +391,44 @@ namespace Backend.Services.Implementations
                     }
                 }
                 return ApiResponse<bool>.Fail(message);
+            }
+        }
+
+        public async Task<ApiResponse<List<UserDocumentDto>>>GetDocumentsByApplicantIdAsync(string applicantId, int? documentCategoryId)
+        {
+            try
+            {
+                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId &&x.IsActive == true &&  x.IsDeleted == false);
+
+                if (documentCategoryId.HasValue)
+                {
+                    query = query.Where(x =>x.DocumentCategoryId == documentCategoryId.Value);
+                }
+
+                var documents = await query.OrderByDescending(x => x.CreatedDate)
+                    .Select(x => new UserDocumentDto
+                    {
+                        UserDocumentId = x.UserDocumentId,
+                        ApplicantId = x.ApplicantId,
+                        DocumentCategoryId = x.DocumentCategoryId,
+                        DocumentTypeId = x.DocumentTypeId,
+                        DocumentNumber = x.DocumentNumber,
+                        OriginalFileName = x.OriginalFileName,
+                        StoredFileName = x.StoredFileName,
+                        FileExtension = x.FileExtension,
+                        FileSize = x.FileSize,
+                        RelativePath = x.RelativePath,
+                        FolderPath = x.FolderPath,
+                        ContentType = x.ContentType
+                    })
+                    .ToListAsync();
+
+                return ApiResponse<List<UserDocumentDto>>.Ok(  documents,  "Documents fetched successfully.");
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<List<UserDocumentDto>>.Fail(
+                    "Error fetching documents: " + ex.Message);
             }
         }
 

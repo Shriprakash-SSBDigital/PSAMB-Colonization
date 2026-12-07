@@ -1,7 +1,10 @@
-﻿using Backend.Models.DTOs;
+﻿using Backend.Helpers;
+using Backend.Models.Dtos;
+using Backend.Models.DTOs;
 using Backend.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Backend.Controllers
 {
@@ -41,6 +44,45 @@ namespace Backend.Controllers
         public async Task<IActionResult> GetTransferPropertyVerification(string? userid, string? searchCode, int districtId = 0, int branchId = 0, int mandiid = 0)
         {
             var response = await _transferService.GetTransferPropertyVerificationAsync(userid, searchCode, districtId, branchId, mandiid);
+
+            return Ok(response);
+        }
+
+        [HttpPost("VerifyByClerkForTransferProperty")]
+        public async Task<IActionResult> VerifyByClerkForTransferProperty([FromBody] ClerkVerificationDto dto)
+        {
+            if (dto == null || dto.Id == 0)
+            {
+                return BadRequest(new ApiResponse
+                {
+                    Success = false,
+                    Message = "Invalid request"
+                });
+            }
+
+            if (string.IsNullOrEmpty(dto.UserId))
+            {
+                var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!string.IsNullOrEmpty(userId))
+                {
+                    dto.UserId = userId;
+                }
+            }
+
+            var result = await _transferService.VerifyByClerkForTransferProperty(dto);
+
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+
+            return Ok(result);
+        }
+
+        [HttpGet("GetDocumentsByApplicantId")]
+        public async Task<IActionResult> GetDocumentsByApplicantId( [FromQuery] string applicantId,[FromQuery] int? documentCategoryId)
+        {
+            var response = await _transferService.GetDocumentsByApplicantIdAsync(applicantId, documentCategoryId);
 
             return Ok(response);
         }

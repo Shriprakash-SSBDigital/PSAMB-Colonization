@@ -54,7 +54,7 @@ namespace Backend.Models.Entities
 
         public string? Remarks { get; set; }
         public int? Status { get; set; }
-
+        //public string? TokenNo { get; set; }
 
     }
 
