@@ -47,6 +47,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityApplicationUser>
 
     public DbSet<TransferDetails> TransferDetails { get; set; }
     public DbSet<TransferType> TransferType { get; set; }
+    public DbSet<TransferPropertySlot> TransferPropertySlot { get; set; }
+
 
 
     public DbSet<HRMSData> HRMSDatas => Set<HRMSData>();
