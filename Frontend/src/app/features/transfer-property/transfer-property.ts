@@ -561,15 +561,15 @@ export class TransferProperty implements OnInit {
       });
     }
 
-    const applicantId = Number(d.createdBy || d.applicantId || this.route.snapshot.queryParams['createdBy'] || 0);
-    if (applicantId > 0) {
+    const applicantId = String(d.createdBy || d.applicantId || this.route.snapshot.queryParams['createdBy'] || '').trim();
+    if (applicantId) {
       this.loadApplicantDocuments(applicantId);
     }
 
     this.cdr.detectChanges();
   }
 
-  private loadApplicantDocuments(applicantId: number): void {
+  private loadApplicantDocuments(applicantId: string): void {
     const propertyDocReverseMap: Record<number, string> = {};
     Object.entries(this.documentTypeMap).forEach(([key, typeId]) => {
       propertyDocReverseMap[typeId] = key;
@@ -579,15 +579,17 @@ export class TransferProperty implements OnInit {
       5: 'panProof',
     };
 
-    this.userService.GetUserDocumentsByUserIDAsync(applicantId).subscribe({
+    this.transferService.GetTransferPropertyDocuments(applicantId).subscribe({
       next: (res: any) => {
         if (!res?.success || !Array.isArray(res.data)) return;
         res.data.forEach((item: any) => {
           const docKey = item.documentCategoryId === 2
             ? idDocReverseMap[item.documentTypeId]
-            : propertyDocReverseMap[item.documentTypeId];
+            : item.documentCategoryId === 4
+              ? propertyDocReverseMap[item.documentTypeId]
+              : undefined;
 
-          if (docKey) {
+          if (docKey && !this.uploadedDocData[docKey]) {
             this.uploadedDocData[docKey] = {
               userDocumentId: item.userDocumentId,
               storedFileName: item.storedFileName,
@@ -630,7 +632,7 @@ export class TransferProperty implements OnInit {
       acceptButtonStyleClass: 'btn btn-success px-3',
       rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
       accept: () => {
-        // this.submitVerificationDecision('approve', '');
+        this.submitVerificationDecision('approve', '');
       },
     });
   }
@@ -654,64 +656,65 @@ export class TransferProperty implements OnInit {
       rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
       accept: () => {
         this.toastr.success('Transfer property verification rejected successfully.', 'Rejected');
-        // this.submitVerificationDecision('sendback', this.remarksControl.value);
+        this.submitVerificationDecision('sendback', this.remarksControl.value);
       },
     });
   }
 
-  // private submitVerificationDecision(decision: 'approve' | 'sendback', remarks: string): void {
-  //   if (!this.verificationId) {
-  //     this.toastr.error('Transfer verification ID is missing.', 'Error');
-  //     return;
-  //   }
+  private submitVerificationDecision(decision: 'approve' | 'sendback', remarks: string): void {
+    if (!this.verificationId) {
+      this.toastr.error('Transfer verification ID is missing.', 'Error');
+      return;
+    }
 
-  //   this.submittingDecision = true;
-  //   const userId = this.getSessionUserId();
-  //   const role = this.getVerificationRole();
-  //   this.transferService.VerifyByClerkForTransferProperty({
-  //     id: this.verificationId,
-  //     decision,
-  //     remarks,
-  //     role,
-  //     userId,
-  //     modifiedBy: userId,
-  //     modifiedDate: new Date().toISOString(),
-  //   }).subscribe({
-  //     next: (res: any) => {
-  //       this.submittingDecision = false;
-  //       if (!res?.success) {
-  //         this.toastr.error(res?.message || 'Unable to update transfer verification.', 'Error');
-  //         return;
-  //       }
+    this.submittingDecision = true;
+    const userId = this.getSessionUserId();
+    const role = this.getVerificationRole();
+    this.transferService. VerifyByClerkForTransfer({
+      id: this.verificationId,
+      decision,
+      remarks,
+      role,
+      userId,
+      modifiedBy: userId,
+      modifiedDate: new Date().toISOString(),
+      allotteeCode: this.propertyForm.get('allotteeCode')?.value || '',
+    }).subscribe({
+      next: (res: any) => {
+        this.submittingDecision = false;
+        if (!res?.success) {
+          this.toastr.error(res?.message || 'Unable to update transfer verification.', 'Error');
+          return;
+        }
 
-  //       const statusId = decision === 'sendback'
-  //         ? 7
-  //         : role === 'Senior Assistant' ? 3 : 2;
-  //       this.remarksReadOnly = decision === 'sendback' ? remarks : '';
-  //       this.setVerificationStatus(statusId);
-  //       if (this.propertyData) {
-  //         this.propertyData.status = statusId;
-  //         this.propertyData.statusId = statusId;
-  //         this.propertyData.remarks = this.remarksReadOnly;
-  //       }
-  //       this.activeDecision = null;
-  //       this.toastr.success(
-  //         decision === 'approve' ? 'Transfer property approved.' : 'Transfer property returned with an objection.',
-  //         decision === 'approve' ? 'Approved' : 'Objection'
-  //       );
-  //       this.cdr.detectChanges();
-  //     },
-  //     error: (error: any) => {
-  //       this.submittingDecision = false;
-  //       console.error('Error submitting transfer verification decision:', error);
-  //       this.toastr.error(
-  //         error?.error?.message || 'Unable to update transfer verification.',
-  //         'Error'
-  //       );
-  //       this.cdr.detectChanges();
-  //     },
-  //   });
-  // }
+        const statusId = decision === 'sendback'
+          ? 7
+          : role === 'Senior Assistant' ? 3 : 2;
+        this.remarksReadOnly = decision === 'sendback' ? remarks : '';
+        this.setVerificationStatus(statusId);
+        if (this.propertyData) {
+          this.propertyData.status = statusId;
+          this.propertyData.statusId = statusId;
+          this.propertyData.remarks = this.remarksReadOnly;
+        }
+        this.activeDecision = null;
+        this.toastr.success(
+          decision === 'approve' ? 'Transfer property approved.' : 'Transfer property returned with an objection.',
+          decision === 'approve' ? 'Approved' : 'Objection'
+        );
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        this.submittingDecision = false;
+        console.error('Error submitting transfer verification decision:', error);
+        this.toastr.error(
+          error?.error?.message || 'Unable to update transfer verification.',
+          'Error'
+        );
+        this.cdr.detectChanges();
+      },
+    });
+  }
 
   private setVerificationStatus(statusId: number): void {
     this.verificationStatusId = statusId;
