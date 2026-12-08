@@ -429,19 +429,29 @@ export class TransferProperty implements OnInit {
   }
 
   get verificationStatusLabel(): string {
-    switch (this.verificationStatus) {
-      case 'verified': return 'Verified';
-      case 'objection': return 'Objection';
-      default: return 'Pending';
+    if (this.verificationStatus === 'objection' || this.verificationStatusId === 7) {
+      return 'Objection';
     }
+    if (this.verificationStatusId === 3) {
+      return 'Approved by Senior Assistant';
+    }
+    if (this.verificationStatusId === 4) {
+      return 'Approved by Superintendent';
+    }
+    if (this.verificationStatusId === 2) {
+      return 'Approved by Clerk';
+    }
+    return 'Pending';
   }
 
   get verificationStatusClass(): string {
-    switch (this.verificationStatus) {
-      case 'verified': return 'bg-success-subtle text-success';
-      case 'objection': return 'bg-danger-subtle text-danger';
-      default: return 'bg-warning-subtle text-warning-emphasis';
+    if (this.verificationStatus === 'objection' || this.verificationStatusId === 7) {
+      return 'bg-danger-subtle text-danger';
     }
+    if (this.verificationStatusId === 2 || this.verificationStatusId === 3 || this.verificationStatusId === 4) {
+      return 'bg-success-subtle text-success';
+    }
+ return 'bg-warning-subtle text-warning-emphasis';
   }
 
   patchTransferData(d: any): void {
@@ -458,9 +468,19 @@ export class TransferProperty implements OnInit {
         ? statusId
         : statusName.includes('objection') || statusName.includes('reject')
           ? 7
-          : statusName.includes('verified') || statusName.includes('approved')
-            ? this.getVerificationRole() === 'Senior Assistant' ? 3 : 2
-            : 1
+          : statusName.includes('superintendent')
+            ? 4
+            : statusName.includes('senior assistant')
+              ? 3
+              : statusName.includes('clerk')
+                ? 2
+                : statusName.includes('verified') || statusName.includes('approved')
+                  ? this.getVerificationRole() === 'Superintendent'
+                    ? 4
+                    : this.getVerificationRole() === 'Senior Assistant'
+                      ? 3
+                      : 2
+                  : 1
     );
 
     const transferTypeId = d.transferTypeID ?? d.transferTypeId ?? '';
@@ -689,7 +709,11 @@ export class TransferProperty implements OnInit {
 
         const statusId = decision === 'sendback'
           ? 7
-          : role === 'Senior Assistant' ? 3 : 2;
+          : role === 'Superintendent'
+            ? 4
+            : role === 'Senior Assistant'
+              ? 3
+              : 2;
         this.remarksReadOnly = decision === 'sendback' ? remarks : '';
         this.setVerificationStatus(statusId);
         if (this.propertyData) {
@@ -718,11 +742,13 @@ export class TransferProperty implements OnInit {
 
   private setVerificationStatus(statusId: number): void {
     this.verificationStatusId = statusId;
+    const role = this.getVerificationRole();
     if (statusId === 7) {
       this.verificationStatus = 'objection';
     } else if (
-      statusId === 3 || statusId === 4 ||
-      (statusId === 2 && this.getVerificationRole() !== 'Senior Assistant')
+      statusId === 4 ||
+      (statusId === 3 && role !== 'Superintendent') ||
+      (statusId === 2 && role === 'Clerk')
     ) {
       this.verificationStatus = 'verified';
     } else {
@@ -730,7 +756,7 @@ export class TransferProperty implements OnInit {
     }
   }
 
-  private getVerificationRole(): 'Clerk' | 'Senior Assistant' {
+  private getVerificationRole(): 'Clerk' | 'Senior Assistant' | 'Superintendent' {
     let role = '';
     try {
       const menus = sessionStorage.getItem('cp_menus');
@@ -752,9 +778,14 @@ export class TransferProperty implements OnInit {
       }
     }
 
-    return role.toLowerCase().replace(/_/g, ' ').includes('senior assistant')
-      ? 'Senior Assistant'
-      : 'Clerk';
+    const normalizedRole = role.toLowerCase().replace(/_/g, ' ');
+    if (normalizedRole.includes('superintendent')) {
+      return 'Superintendent';
+    }
+    if (normalizedRole.includes('senior assistant')) {
+      return 'Senior Assistant';
+    }
+    return 'Clerk';
   }
 
   goBackToVerification(): void {
