@@ -1,0 +1,134 @@
+<section class="card register-section-card border-0 rounded-4 shadow-sm mb-4">
+  <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4 d-print-none">
+    <h2 class="h5 fw-semibold mb-0">Mandiwise Plot Balance</h2>
+  </div>
+
+  <div class="card-body p-3 p-lg-4 d-print-none">
+    <form [formGroup]="filterForm" (ngSubmit)="onCalculateBalance()" novalidate>
+      <!-- Filters -->
+      <div class="row g-3">
+        <div class="col-md-6 col-xl-3">
+          <label for="district" class="form-label small text-dark fw-semibold text-uppercase">
+            District <span class="text-danger">*</span>
+          </label>
+          <select id="district" class="form-select bg-light rounded-3 custom-input-color"
+            formControlName="districtId" [class.is-invalid]="isInvalid('districtId')"
+            (change)="onDistrictChange()">
+            <option value="" disabled>Select district</option>
+            @for (district of districts; track district.districtId ?? district.id) {
+            <option [value]="district.districtId ?? district.id">
+              {{ district.districtName ?? district.name }}
+            </option>
+            }
+          </select>
+          @if (isInvalid('districtId')) { <div class="invalid-feedback">District is required.</div> }
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+          <label for="marketCommittee" class="form-label small text-dark fw-semibold text-uppercase">
+            Market Committee <span class="text-danger">*</span>
+          </label>
+          <select id="marketCommittee" class="form-select bg-light rounded-3 custom-input-color"
+            formControlName="branchId" [class.is-invalid]="isInvalid('branchId')"
+            [disabled]="!marketCommittees.length"
+            (change)="onMarketCommitteeChange()">
+            <option value="" disabled>Select committee</option>
+            @for (committee of marketCommittees; track committee.marketCommitteeId ?? committee.branchId ?? committee.id) {
+            <option [value]="committee.marketCommitteeId ?? committee.branchId ?? committee.id">
+              {{ committee.marketCommitteeName ?? committee.branchName ?? committee.name }}
+            </option>
+            }
+          </select>
+          @if (isInvalid('branchId')) { <div class="invalid-feedback">Market committee is required.</div> }
+        </div>
+
+         <div class="col-md-6 col-xl-3">
+          <label for="mandi" class="form-label small text-dark fw-semibold text-uppercase">
+            Mandi <span class="text-danger">*</span>
+          </label>
+          <select id="mandi" class="form-select bg-light rounded-3 custom-input-color" formControlName="mandiId"
+            [class.is-invalid]="isInvalid('mandiId')"
+            [disabled]="!mandis.length"
+            (change)="onMandiChange()">
+            <option value="" disabled>Select mandi</option>
+            @for (mandi of mandis; track mandi.mandiId ?? mandi.id) {
+            <option [value]="mandi.mandiId ?? mandi.id">{{ mandi.mandiName ?? mandi.name }}</option>
+            }
+          </select>
+          @if (isInvalid('mandiId')) { <div class="invalid-feedback">Mandi is required.</div> }
+        </div>
+
+
+        <div class="col-md-6 col-xl-3">
+          <label class="form-label small text-dark fw-semibold text-uppercase invisible d-none d-md-block" aria-hidden="true">&nbsp;</label>
+          <div>
+          <button type="submit" class="btn bg-success text-white rounded-3 w-50">Submit
+          </button>
+        </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+@if (isSubmitted) {
+  <section class="card border-0 rounded-4 shadow-sm mb-4">
+
+    <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h3 class="h5 fw-semibold mb-0" id="balance-results-heading">
+          Mandiwise Plot Balance Results
+        </h3>
+
+        <span class="badge bg-white text-success rounded-3 px-3 py-2">
+          Total Records: {{ totalRecords }}
+        </span>
+      </div>
+    </div>
+
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+
+          <caption class="visually-hidden">
+            Mandi-wise plot balance results
+          </caption>
+
+          <thead>
+            <tr>
+              <th scope="col" class="text-nowrap px-3 py-3">S.No.</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Allottee Code</th>
+              <th scope="col" class="px-3 py-3">Allottee Name</th>
+              <th scope="col" class="text-end text-nowrap px-3 py-3">
+                Allotment Amount
+              </th>
+              <th scope="col" class="text-nowrap px-3 py-3">Allotment Date</th>
+              <th scope="col" class="text-end text-nowrap px-3 py-3">
+                Balance
+              </th>
+              <th scope="col" class="text-center text-nowrap px-3 py-3">
+                Actions
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td colspan="7" class="text-center py-5">
+                <div class="d-flex flex-column align-items-center justify-content-center gap-2">
+                  <div class="text-success d-flex align-items-center justify-content-center">
+                    <i class="fa-solid fa-file-circle-exclamation fs-4"></i>
+                  </div>
+                  <h6 class="fw-semibold text-dark mb-0">
+                    No Records Found
+                  </h6>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+
+        </table>
+      </div>
+    </div>
+  </section>
+}
