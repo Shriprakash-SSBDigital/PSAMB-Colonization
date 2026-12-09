@@ -246,3 +246,24 @@
     border-radius: .75rem;
     font-size: .8rem;
 }
+
+.slot-modal-header {
+    background: var(--theme-primary, #064e3b);
+}
+
+.slot-property-summary {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.btn-create-slot {
+    background: var(--theme-primary, #064e3b);
+    border: 1px solid var(--theme-primary, #064e3b);
+    color: #ffffff;
+
+    &:hover {
+        background: var(--theme-forest-dark, #022c22);
+        border-color: var(--theme-forest-dark, #022c22);
+        color: #ffffff;
+    }
+}

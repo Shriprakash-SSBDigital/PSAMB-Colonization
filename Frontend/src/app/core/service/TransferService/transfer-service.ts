@@ -24,4 +24,16 @@ export class TransferService {
     return this.http.get<any>(`${this.baseUrl}/TransferDetails/GetTransferPropertyVerification?userId=${userId}&searchCode=${searchCode}&districtId=${districtId}&branchId=${branchId}&mandiId=${mandiId}`);
   }
 
+  VerifyByClerkForTransfer(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/TransferDetails/VerifyByClerkForTransferProperty`, payload);
+  }
+
+  GetTransferPropertyDocuments(applicantId: string, documentCategoryId?: number): Observable<any> {
+    let url = `${this.baseUrl}/TransferDetails/GetDocumentsByApplicantId?applicantId=${encodeURIComponent(applicantId)}`;
+    if (documentCategoryId !== undefined && documentCategoryId !== null) {
+      url += `&documentCategoryId=${documentCategoryId}`;
+    }
+    return this.http.get<any>(url);
+  }
+
 }

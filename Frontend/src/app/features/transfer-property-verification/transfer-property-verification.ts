@@ -5,12 +5,13 @@ import { Router } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { ToastrService } from 'ngx-toastr';
 import { TransferService } from '../../core/service/TransferService/transfer-service';
 
 interface TransferPropertyModel {
   id: number;
-  createdBy: number | null;
-  propertyNo: string;
+  createdBy: string | number | null;
+  propertyCode : string;
   ownerName: string;
   district: string;
   branch: string;
@@ -19,7 +20,7 @@ interface TransferPropertyModel {
   plotNumber: string;
   status: string;
   registrationDate: string;
-  registrationData?: Record<string, unknown>;
+  transferRegistrationData?: Record<string, unknown>;
 }
 
 @Component({
@@ -40,6 +41,7 @@ export class TransferPropertyVerification implements OnInit {
   constructor(
     private router: Router,
     private transferService: TransferService,
+    private toastr: ToastrService,
     private cdr: ChangeDetectorRef
   ) { }
 
@@ -59,6 +61,14 @@ export class TransferPropertyVerification implements OnInit {
   selectedBranch = 'All';
   selectedDistrict = 'All';
   selectedMandi = 'All';
+
+  // Slot Modal State
+  isSlotModalOpen = false;
+  selectedSlotProperty: TransferPropertyModel | null = null;
+  slotDate = '';
+  slotTime = '';
+  slotSubmitted = false;
+  readonly minSlotDate = new Date().toISOString().split('T')[0];
 
   ngOnInit(): void {
     this.loadTransferProperties();
@@ -97,7 +107,7 @@ export class TransferPropertyVerification implements OnInit {
           return {
             id: Number(item.id ?? item.Id ?? 0),
             createdBy: item.createdBy ?? item.CreatedBy ?? null,
-            propertyNo: propertyNumber == null ? 'N/A' : String(propertyNumber),
+            propertyCode: propertyNumber == null ? 'N/A' : String(propertyNumber),
             ownerName: item.currentOwnerName ?? item.CurrentOwnerName ?? 'N/A',
             district: item.districtName ?? item.DistrictName ?? 'N/A',
             branch: item.branchName ?? item.BranchName ?? 'N/A',
@@ -106,7 +116,7 @@ export class TransferPropertyVerification implements OnInit {
             plotNumber: String(item.plotNo ?? item.PlotNo ?? ''),
             status: this.mapStatus(item.statusName ?? item.StatusName, statusId),
             registrationDate: item.createdDate ?? item.CreatedDate ?? '',
-            registrationData: { ...item },
+            transferRegistrationData: { ...item },
           };
         });
 
@@ -231,7 +241,7 @@ applyFilter(): void {
     this.pageIndex = 0;
     this.filteredPropertyList = this.propertyList.filter(property => {
       const matchesSearch =
-        property.propertyNo.toLowerCase().includes(this.searchText.toLowerCase());
+        property.propertyCode.toLowerCase().includes(this.searchText.toLowerCase());
 
       const matchesStatus =
         this.selectedStatus === 'All' ||
@@ -267,9 +277,33 @@ applyFilter(): void {
 
   viewDetails(property: TransferPropertyModel): void {
     this.router.navigate(['/transfer-property'], {
-      queryParams: { id: property.id, createdBy: property.createdBy },
-      state: { registrationData: property.registrationData },
+      queryParams: { id: property.id, createdBy: property.createdBy, mode: 'verify' },
+      state: { registrationData: property.transferRegistrationData },
     });
+  }
+
+  setSlot(property?: TransferPropertyModel): void {
+    this.selectedSlotProperty = property ?? null;
+    this.slotDate = '';
+    this.slotTime = '';
+    this.slotSubmitted = false;
+    this.isSlotModalOpen = true;
+  }
+
+  closeSlotModal(): void {
+    this.isSlotModalOpen = false;
+    this.selectedSlotProperty = null;
+    this.slotSubmitted = false;
+  }
+
+  createSlot(): void {
+    this.slotSubmitted = true;
+    if (!this.slotDate || !this.slotTime) {
+      return;
+    }
+
+    this.toastr.success(`Slot created for ${this.slotDate} at ${this.slotTime}.`, 'Slot Created');
+    this.closeSlotModal();
   }
 
   OpenTotalRegistration(): void {
