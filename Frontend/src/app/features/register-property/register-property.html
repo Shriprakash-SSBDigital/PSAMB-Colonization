@@ -458,7 +458,7 @@
                 <label for="aadhaarProof" class="form-label small text-dark fw-semibold text-uppercase">Upload Aadhaar Card</label>
               </div>
               <div class="d-flex align-items-center gap-2">
-              <input id="aadhaarProof" type="file" class="form-control bg-light rounded-3 custom-input-color"
+              <input #documentFileInput id="aadhaarProof" type="file" class="form-control bg-light rounded-3 custom-input-color"
                 [accept]="allowedFileTypes" (change)="onFileChange($event, 'aadhaarProof', 'aadhaarProof')"
                 [class.is-invalid]="isInvalid('aadhaarProof')" />
                 @if (uploadedDocData['aadhaarProof']?.fileUrl || uploadedDocData['aadhaarProof']?.relativePath) {
@@ -491,7 +491,7 @@
                   Proof</label>
               </div>
               <div class="d-flex align-items-center gap-2">
-              <input id="panProof" type="file" class="form-control bg-light rounded-3 custom-input-color"
+              <input #documentFileInput id="panProof" type="file" class="form-control bg-light rounded-3 custom-input-color"
                 [accept]="allowedFileTypes" (change)="onFileChange($event, 'panProof', 'panProof')"
                 [class.is-invalid]="isInvalid('panProof')" />
 
@@ -531,7 +531,8 @@
                   <div class="col-12 col-md-5">
                     <div class="form-check">
                       <input class="form-check-input custom-checkbox-color" type="checkbox"
-                        [id]="document.key + 'Selected'" [formControlName]="document.key + 'Selected'" />
+                        [id]="document.key + 'Selected'" [formControlName]="document.key + 'Selected'"
+                        (change)="onDocumentSelectionChange(document.key, $event)" />
                       <label class="form-check-label fw-semibold" style="color: #064e3b;"
                         [for]="document.key + 'Selected'">
                         {{ document.label }}
@@ -544,7 +545,7 @@
 
                   <div class="col-12 col-md-7">
                     <div class="d-flex align-items-center gap-2">
-                      <input [id]="document.key + 'File'" type="file"
+                      <input #documentFileInput [id]="document.key + 'File'" type="file"
                         class="form-control bg-white rounded-3 custom-input-color" [accept]="allowedFileTypes"
                         (change)="onFileChange($event, document.key + 'File', document.key)" />
                       @if (uploadingStates[document.key]) {
