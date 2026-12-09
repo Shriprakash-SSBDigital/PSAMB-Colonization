@@ -3,6 +3,17 @@ import { ChangeDetectorRef, Component } from '@angular/core';
 import { Propertybidderregn } from '../../core/service/Property-Bidder-RegnService/propertybidderregn';
 import { CommonModule } from '@angular/common';
 
+interface MandiwiseBalance {
+  allotteeCode: string;
+  allotteeName: string;
+  allotmentAmount: number;
+  totalDuePending: number;
+  penality: number;
+  penalInterest: number;
+  allotmentDate: string;
+  balance?: number;
+}
+
 @Component({
   selector: 'app-mandiwise-plot-balance',
   standalone: true,
@@ -18,6 +29,30 @@ export class MandiwisePlotBalance {
   mandis: any[] = [];
   isSubmitted: boolean = false;
   totalRecords: number = 10;
+  
+  mandiwiseBalanceList: MandiwiseBalance[] = [
+  {
+    allotteeCode: 'ALL-2026-001',
+    allotteeName: 'Rajesh Kumar',
+    allotmentAmount: 500000,
+    totalDuePending: 100000,
+    penality: 5000,
+    penalInterest: 2000,
+    allotmentDate: '12-05-2025',
+    balance: 0
+  },
+  {
+    allotteeCode: 'ALL-2026-002',
+    allotteeName: 'Gurpreet Singh',
+    allotmentAmount: 750000,
+    totalDuePending: 150000,
+    penality: 7500,
+    penalInterest: 3000,
+    allotmentDate: '18-06-2025',
+    balance: 0
+  }
+];
+
 
   constructor(private fb: FormBuilder, private cdr: ChangeDetectorRef, private service: Propertybidderregn) {}
 
@@ -106,4 +141,12 @@ export class MandiwisePlotBalance {
     const control = this.filterForm.get(controlName);
     return !!control && control.invalid && (control.touched || control.dirty);
   }
+
+  viewAllotteeDetails(allottee: MandiwiseBalance): void {
+  console.log('Selected Allottee:', allottee);
+}
+
+  generateNDC(allottee: MandiwiseBalance): void {
+  console.log('Generate NDC for:', allottee.allotteeCode);
+}
 }

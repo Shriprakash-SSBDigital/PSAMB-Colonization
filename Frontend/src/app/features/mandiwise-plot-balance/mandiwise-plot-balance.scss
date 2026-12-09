@@ -15,3 +15,13 @@
     border-color: var(--theme-primary);
   }
 }
+.allottee-link {
+  color: var(--theme-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.allottee-link:hover {
+  text-decoration: underline;
+  color: var(--theme-primary);
+}

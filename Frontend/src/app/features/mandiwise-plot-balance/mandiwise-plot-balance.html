@@ -96,13 +96,15 @@
 
           <thead>
             <tr>
-              <th scope="col" class="text-nowrap px-3 py-3">S.No.</th>
               <th scope="col" class="text-nowrap px-3 py-3">Allottee Code</th>
               <th scope="col" class="px-3 py-3">Allottee Name</th>
               <th scope="col" class="text-end text-nowrap px-3 py-3">
                 Allotment Amount
               </th>
               <th scope="col" class="text-nowrap px-3 py-3">Allotment Date</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Total Due Pending</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Penality</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Penal Interest</th>
               <th scope="col" class="text-end text-nowrap px-3 py-3">
                 Balance
               </th>
@@ -112,9 +114,42 @@
             </tr>
           </thead>
 
+           <tbody>
+      <tr *ngFor="let a of mandiwiseBalanceList; let i = index">
+        <td>
+          <a
+            href="javascript:void(0)"
+            class="allottee-link fw-semibold"
+            (click)="viewAllotteeDetails(a)">
+            {{ a.allotteeCode }}
+          </a>
+        </td>
+
+        <td class="text-center">{{ a.allotteeName }}</td>
+        <td class="text-center">{{ a.allotmentAmount }}</td>
+        <td class="text-center">{{ a.allotmentDate }}</td>
+        <td class="text-center">{{ a.totalDuePending }}</td>
+        <td class="text-center">{{ a.penality }}</td>
+        <td class="text-center">{{ a.penalInterest }}</td>
+        <td class="text-center">{{ a.balance }}</td>
+
+
+        <td>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-success"
+            (click)="generateNDC(a)">
+            NDC
+          </button>
+        </td>
+      </tr>
+    </tbody>
+
+<!--  
           <tbody>
+
             <tr>
-              <td colspan="7" class="text-center py-5">
+              <td colspan="10" class="text-center py-5">
                 <div class="d-flex flex-column align-items-center justify-content-center gap-2">
                   <div class="text-success d-flex align-items-center justify-content-center">
                     <i class="fa-solid fa-file-circle-exclamation fs-4"></i>
@@ -125,7 +160,7 @@
                 </div>
               </td>
             </tr>
-          </tbody>
+          </tbody> -->
 
         </table>
       </div>
