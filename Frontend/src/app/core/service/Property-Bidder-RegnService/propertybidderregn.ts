@@ -100,4 +100,10 @@ export class Propertybidderregn {
   GetPlotSizebyPlotNo(mandiId: any, plotTypeId: any, plotNo: any): Observable<any> {
     return this.http.get<any>(`${this.baseUrl}/PropertyBidderRegn/GetPlotSizebyPlotNo?MandiId=${mandiId}&PlotTypeId=${plotTypeId}&PlotNo=${encodeURIComponent(plotNo)}`);
   }
+
+  //mandiwise plot balance endpoints 
+
+  GetMandiwisePlotBalance(mandiId: any,pageNumber: any,pageSize: any): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/PropertyBidderRegn/GetPropertyDetailsByMandiForNocDetails?mandiId=${mandiId}&pageNumber=${pageNumber}&pageSize=${pageSize}`);
+  }
 }

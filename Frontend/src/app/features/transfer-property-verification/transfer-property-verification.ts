@@ -10,6 +10,7 @@ import { TransferService } from '../../core/service/TransferService/transfer-ser
 
 interface TransferPropertyModel {
   id: number;
+  propertyId: number | null;
   createdBy: string | number | null;
   propertyCode : string;
   ownerName: string;
@@ -68,6 +69,7 @@ export class TransferPropertyVerification implements OnInit {
   slotDate = '';
   slotTime = '';
   slotSubmitted = false;
+  isSlotSubmitting = false;
   readonly minSlotDate = new Date().toISOString().split('T')[0];
 
   ngOnInit(): void {
@@ -106,6 +108,9 @@ export class TransferPropertyVerification implements OnInit {
 
           return {
             id: Number(item.id ?? item.Id ?? 0),
+            propertyId: item.propertyId == null && item.PropertyId == null
+              ? null
+              : Number(item.propertyId ?? item.PropertyId),
             createdBy: item.createdBy ?? item.CreatedBy ?? null,
             propertyCode: propertyNumber == null ? 'N/A' : String(propertyNumber),
             ownerName: item.currentOwnerName ?? item.CurrentOwnerName ?? 'N/A',
@@ -294,16 +299,60 @@ applyFilter(): void {
     this.isSlotModalOpen = false;
     this.selectedSlotProperty = null;
     this.slotSubmitted = false;
+    this.isSlotSubmitting = false;
   }
 
   createSlot(): void {
     this.slotSubmitted = true;
-    if (!this.slotDate || !this.slotTime) {
+    if (!this.slotDate || !this.slotTime || this.isSlotSubmitting) {
+      return;
+    }
+
+    const property = this.selectedSlotProperty;
+    if (
+      !property ||
+      property.propertyId === null ||
+      !Number.isFinite(property.propertyId) ||
+      property.propertyId <= 0 ||
+      !Number.isFinite(property.id) ||
+      property.id <= 0
+    ) {
+      this.toastr.error('Unable to create a slot because the transfer property details are missing.', 'Slot Not Created');
+      return;
+    }
+
+    this.isSlotSubmitting = true;
+    this.transferService.TransferSlotBooking({
+      propertyId: property.propertyId,
+      propertyCode: property.propertyCode,
+      transferID: property.id,
+      slotDate: this.slotDate,
+      slotTime: this.slotTime,
+      createdBy: this.getUserId(),
+      createdDate: new Date().toISOString(),
+    }).subscribe({
+      next: (response: any) => {
+        if (response?.success === false || response?.Success === false) {
+          this.toastr.error(
+            response.message ?? response.Message ?? 'Unable to create the transfer slot.',
+            'Slot Not Created'
+          );
+          this.isSlotSubmitting = false;
       return;
     }
 
     this.toastr.success(`Slot created for ${this.slotDate} at ${this.slotTime}.`, 'Slot Created');
     this.closeSlotModal();
+      },
+      error: (error: any) => {
+        console.error('Error creating transfer slot:', error);
+        this.toastr.error(
+          error?.error?.message ?? error?.error?.Message ?? 'Unable to create the transfer slot.',
+          'Slot Not Created'
+        );
+        this.isSlotSubmitting = false;
+      },
+    });
   }
 
   OpenTotalRegistration(): void {

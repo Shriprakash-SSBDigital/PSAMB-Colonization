@@ -115,6 +115,14 @@
           </thead>
 
            <tbody>
+      <tr *ngIf="isLoading">
+        <td colspan="9" class="text-center py-4">Loading plot balance data...</td>
+      </tr>
+
+      <tr *ngIf="!isLoading && errorMessage">
+        <td colspan="9" class="text-center text-danger py-4">{{ errorMessage }}</td>
+      </tr>
+
       <tr *ngFor="let a of mandiwiseBalanceList; let i = index">
         <td>
           <a
@@ -126,8 +134,8 @@
         </td>
 
         <td class="text-center">{{ a.allotteeName }}</td>
-        <td class="text-center">{{ a.allotmentAmount }}</td>
-        <td class="text-center">{{ a.allotmentDate }}</td>
+        <td class="text-center">{{ a.allotmentAmount ?? '—' }}</td>
+        <td class="text-center">{{ a.allotmentDate | date:'yyyy-MM-dd' }}</td>
         <td class="text-center">{{ a.totalDuePending }}</td>
         <td class="text-center">{{ a.penality }}</td>
         <td class="text-center">{{ a.penalInterest }}</td>
@@ -143,27 +151,20 @@
           </button>
         </td>
       </tr>
+
+      <tr *ngIf="!isLoading && !errorMessage && mandiwiseBalanceList.length === 0">
+        <td colspan="9" class="text-center py-4 text-muted">No plot balance records found.</td>
+      </tr>
     </tbody>
-
-<!--  
-          <tbody>
-
-            <tr>
-              <td colspan="10" class="text-center py-5">
-                <div class="d-flex flex-column align-items-center justify-content-center gap-2">
-                  <div class="text-success d-flex align-items-center justify-content-center">
-                    <i class="fa-solid fa-file-circle-exclamation fs-4"></i>
-                  </div>
-                  <h6 class="fw-semibold text-dark mb-0">
-                    No Records Found
-                  </h6>
-                </div>
-              </td>
-            </tr>
-          </tbody> -->
 
         </table>
       </div>
     </div>
   </section>
 }
+
+<div class="mt-3 border-0 rounded-3 bg-white shadow-sm" *ngIf="isSubmitted && totalRecords > 0">
+    <mat-paginator [length]="totalRecords" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50, 100,500,1000]"
+        [pageIndex]="pageIndex" [disabled]="isLoading" showFirstLastButtons (page)="onPageChange($event)">
+    </mat-paginator>
+</div>
