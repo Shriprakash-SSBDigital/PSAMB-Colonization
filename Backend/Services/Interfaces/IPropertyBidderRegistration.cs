@@ -31,6 +31,7 @@ namespace Backend.Services.Interfaces
         Task<List<AuctionedPlotDto>> GetPlotsByPlotTypeAsync(int mandiId, int plotTypeId);
         Task<ApiResponse<List<PlotSizesDto>>> GetPlotSizebyPlotNo(int mandiId, int plotTypeId, string plotNo);
         Task<ApiResponse<List<PropertyTimelineHistoryDto>>> GetPropertyTimelineHistoryAsync(int propertyId);
+        Task<List<PropertyNocDetailsDto>> GetPropertyDetailsByMandiForNocDetails(int mandiId,int pageNumber,int pageSize);
 
     }
 }
