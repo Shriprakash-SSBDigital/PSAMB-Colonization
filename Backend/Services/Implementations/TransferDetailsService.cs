@@ -90,6 +90,33 @@ namespace Backend.Services.Implementations
 
                 _context.TransferDetails.Add(transfer);
                 await _context.SaveChangesAsync();
+                if (!string.IsNullOrEmpty(dto.CreatedBy))
+                {
+                    var applicantId = dto.CreatedBy;
+                    IQueryable<UserDocument>? docsQuery = null;
+
+                    if (!string.IsNullOrWhiteSpace(dto.SessionId))
+                    {
+                        docsQuery = _context.UserDocuments.Where(d => d.TempSessionId == dto.SessionId && d.CreatedBy == null);
+                    }
+                    else if (dto.DocumentIds != null && dto.DocumentIds.Any())
+                    {
+                        docsQuery = _context.UserDocuments.Where(d => dto.DocumentIds.Contains(d.UserDocumentId) && d.CreatedBy == null);
+                    }
+
+                    if (docsQuery != null)
+                    {
+                        var docsToLink = await docsQuery.ToListAsync();
+                        foreach (var doc in docsToLink)
+                        {
+                            doc.CreatedBy = applicantId;
+                        }
+                        if (docsToLink.Any())
+                        {
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                }
 
 
                 return ApiResponse<TransferDetailsDTO>.Ok(dto, "Transfer submitted successfully.");
@@ -433,6 +460,143 @@ namespace Backend.Services.Implementations
                     "Error fetching documents: " + ex.Message);
             }
         }
+
+        public async Task<ApiResponse<TransferPropertySlotDto>> TransferSlotAsync(TransferPropertySlotDto dto)
+        {
+            try
+            {
+                var transferExists = await _context.TransferDetails.AnyAsync(x => x.ID == dto.TransferID);
+
+                if (!transferExists)
+                {
+                    return ApiResponse<TransferPropertySlotDto>.Fail(
+                        "Transfer details not found for this property.");
+                }
+                var slot = new TransferPropertySlot();
+
+                // UPDATE
+                if (dto.SlotId > 0)
+                {
+                    slot = await _context.TransferPropertySlot .FirstOrDefaultAsync(x => x.SlotId == dto.SlotId);
+
+                    if (slot == null)
+                    {
+                        return ApiResponse<TransferPropertySlotDto>.Fail(
+                            "Transfer slot not found.");
+                    }
+
+                    slot.PropertyId = dto.PropertyId;
+                    slot.PropertyCode = dto.PropertyCode;
+                    slot.TransferID = dto.TransferID;
+                    slot.SlotDate = dto.SlotDate;
+                    slot.SlotTime = dto.SlotTime;
+                    slot.ModifiedBy = dto.ModifiedBy;
+                    slot.ModifiedDate = DateTime.UtcNow;
+                }
+                // INSERT
+                else
+                {
+                    int year = DateTime.Now.Year;
+
+                    string? lastToken = await _context.TransferPropertySlot
+                        .OrderByDescending(x => x.SlotToken)
+                        .Select(x => x.SlotToken)
+                        .FirstOrDefaultAsync();
+
+                    int nextNumber = 1;
+
+                    if (!string.IsNullOrEmpty(lastToken) && lastToken.StartsWith(year + "-"))
+                    {
+                        nextNumber = Convert.ToInt32(lastToken.Split('-')[1]) + 1;
+                    }
+
+                    string token = $"{year}-{nextNumber}";
+                    slot = new TransferPropertySlot
+                    {
+                        PropertyId = dto.PropertyId,
+                        PropertyCode = dto.PropertyCode,
+                        TransferID = dto.TransferID,
+                        SlotToken = token,
+                        SlotDate = dto.SlotDate,
+                        SlotTime = dto.SlotTime,
+                        IsActive = true,
+                        CreatedBy = dto.CreatedBy,
+                        CreatedDate = DateTime.UtcNow
+                    };
+
+                    _context.TransferPropertySlot.Add(slot);
+                }
+
+                await _context.SaveChangesAsync();
+
+                dto.SlotId = slot.SlotId;
+                dto.SlotToken = slot.SlotToken;
+
+                return ApiResponse<TransferPropertySlotDto>.Ok(
+                    dto, dto.SlotId > 0
+                        ? "Transfer slot updated successfully.": "Transfer slot saved successfully."
+                );
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<TransferPropertySlotDto>.Fail(
+                    "Error saving transfer slot: " + ex.Message);
+            }
+        }
+        public async Task<ApiResponse<TransferPropertySlotDto>> TransferSlotAsync1(TransferPropertySlotDto dto)
+        {
+            try
+            {
+                var transferExists = await _context.TransferDetails.AnyAsync(x => x.ID == dto.TransferID);
+
+                if (!transferExists)
+                {
+                    return ApiResponse<TransferPropertySlotDto>.Fail("Transfer details not found for this property.");
+                }
+
+                int year = DateTime.Now.Year;
+
+                string? lastToken = await _context.TransferPropertySlot
+                    .OrderByDescending(x => x.SlotToken)
+                    .Select(x => x.SlotToken)
+                    .FirstOrDefaultAsync();
+
+                int nextNumber = 1;
+
+                if (!string.IsNullOrEmpty(lastToken) && lastToken.StartsWith(year + "-"))
+                {
+                    nextNumber = Convert.ToInt32(lastToken.Split('-')[1]) + 1;
+                }
+
+                string token = $"{year}-{nextNumber}";
+
+                var slot = new TransferPropertySlot
+                {
+                    PropertyId = dto.PropertyId,
+                    PropertyCode = dto.PropertyCode,
+                    TransferID = dto.TransferID,
+                    SlotToken = token,
+                    SlotDate = dto.SlotDate,
+                    SlotTime = dto.SlotTime,
+                    IsActive = true,
+                    CreatedBy = dto.CreatedBy,
+                    CreatedDate = DateTime.Now
+                };
+
+                _context.TransferPropertySlot.Add(slot);
+
+                await _context.SaveChangesAsync();
+
+                dto.SlotToken = token;
+
+                return ApiResponse<TransferPropertySlotDto>.Ok(dto, "Transfer slot created successfully.");
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<TransferPropertySlotDto>.Fail("Error creating transfer slot: " + ex.Message);
+            }
+        }
+
 
     }
 }

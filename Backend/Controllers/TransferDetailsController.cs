@@ -86,5 +86,30 @@ namespace Backend.Controllers
 
             return Ok(response);
         }
+
+        [HttpPost("TransferSlotAsync")]
+        public async Task<IActionResult> TransferSlotAsync([FromBody] TransferPropertySlotDto dto)
+        {
+            try
+            {
+                var result = await _transferService.TransferSlotAsync(dto);
+
+                if (!result.Success)
+                {
+                    return BadRequest(result);
+                }
+
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    Success = false,
+                    Message = "Something went wrong.",
+                    Errors = new List<string> { ex.Message }
+                });
+            }
+        }
     }
 }
