@@ -103,7 +103,7 @@ namespace Backend.Controllers
         }
 
         [HttpGet("GetPropertyEAuctionDetailsByPropertyCodeAsync/{propertyCode}")]
-        public async Task <IActionResult> GetPropertyEAuctionDetailsByPropertyCodeAsync(string propertyCode, [FromQuery] bool isSold = false)
+        public async Task<IActionResult> GetPropertyEAuctionDetailsByPropertyCodeAsync(string propertyCode, [FromQuery] bool isSold = false)
         {
             var response = await _service.GetPropertyEAuctionDetailsByPropertyCodeAsync(propertyCode, isSold);
             //if (!response.Success)
@@ -142,9 +142,9 @@ namespace Backend.Controllers
         }
 
         [HttpGet("GetPendingForClerk")]
-        public async Task<IActionResult> GetPendingForClerk([FromQuery] string? searchCode = null,int districtId =0, int branchId =0, int mandiid=0)
+        public async Task<IActionResult> GetPendingForClerk([FromQuery] string? searchCode = null, int districtId = 0, int branchId = 0, int mandiid = 0)
         {
-            var response = await _service.GetPendingForClerk(GetUserId(),searchCode,districtId,branchId,mandiid);
+            var response = await _service.GetPendingForClerk(GetUserId(), searchCode, districtId, branchId, mandiid);
             if (!response.Success)
             {
                 return BadRequest(response);
@@ -227,7 +227,7 @@ namespace Backend.Controllers
         }
 
         [HttpGet("GetAuctionedPlots")]
-        public async Task<IActionResult> GetAuctionedPlots( int mandiId, int plotTypeId)
+        public async Task<IActionResult> GetAuctionedPlots(int mandiId, int plotTypeId)
         {
             var response = await _service.GetAuctionedPlotsAsync(mandiId, plotTypeId);
             return Ok(response);
@@ -300,5 +300,27 @@ namespace Backend.Controllers
                         $"Error while fetching plot size: {ex.Message}"));
             }
         }
+
+
+        [AllowAnonymous]
+        [HttpGet("GetPropertyDetailsByMandiForNocDetails")]
+        public async Task<IActionResult> GetPropertyDetailsByMandiForNocDetails(int mandiId, int pageNumber = 1,int pageSize = 10)
+        {
+            try
+            {
+                var response = await _service.GetPropertyDetailsByMandiForNocDetails(mandiId, pageNumber, pageSize);
+
+                return Ok(response);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    ApiResponse<List<PlotSizeDto>>.Fail(
+                        $"Error while fetching plot size: {ex.Message}"));
+            }
+        }
+
+
     }
 }
