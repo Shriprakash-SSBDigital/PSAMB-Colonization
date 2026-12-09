@@ -501,12 +501,8 @@
 
         <!-- Summary -->
         <div class="summary-block">
-           
-            <p class="mb-2">
-            Penality Date : 
-            <span class="fw-semibold">{{ balanceData.penaltyOrderDate }}</span>
-            </p>
 
+            <!-- Previous calculated summary bindings are retained for reference
             <p class="mb-2">
                Total 25% Amount Received (In ₹):
                 <span class="fw-semibold">₹{{ getTotal(balanceData.initialDeposits, 'amount') | number: '1.2-2':'en-IN'
@@ -542,6 +538,40 @@
                 </span>
             </p>
         }
+        -->
+            
+            <p class="mb-2">
+            Penality Date : 
+            <span class="fw-semibold">{{ balanceData.penaltyOrderDate }}</span>
+            </p>
+            <p class="mb-2">
+                Total 25% Amount Received (In ₹):
+                <span class="fw-semibold">₹{{ (balanceData.calculationSummaryResponses?.amountReceived25Percnt ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
+            <p class="mb-2">
+                Total Installments Amount (In ₹):
+                <span class="fw-semibold">₹{{ (balanceData.calculationSummaryResponses?.totalInstallmentDueAmount ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
+            <p class="mb-2">
+                Received Amount Excluding 25% Amount (In ₹):
+                <span class="fw-semibold">₹{{ (balanceData.calculationSummaryResponses?.totalReceivedAmountwithout25Percent ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
+            <p class="mb-2">
+                Total Amount of Penal Interest (In ₹):
+                <span class="fw-semibold">₹{{ (balanceData.calculationSummaryResponses?.totalcalculatePenalInterest ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
+            <p class="mb-2">
+                Total Amount of Penalty (In ₹):
+                <span class="fw-semibold">₹{{ (balanceData.calculationSummaryResponses?.totalPenalityAmount ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
+            <p class="mb-2">
+                Total Pending Amount Including Installments &amp; Penalties (In ₹):
+                <span class="fw-semibold">₹{{ (balanceData.calculationSummaryResponses?.totalPendingAmountInstallmentandPenality ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
+            <p class="mb-2">
+                Total Pending Amount Including Penal Interest (In ₹):
+                <span class="fw-bold fs-6">₹{{ (balanceData.calculationSummaryResponses?.totalPendingAmountwithPenalInterest ?? 0) | number:'1.2-2':'en-IN' }}</span>
+            </p>
         </div>
         }
     </div>

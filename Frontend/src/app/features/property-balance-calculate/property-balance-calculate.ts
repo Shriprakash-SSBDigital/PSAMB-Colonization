@@ -880,6 +880,23 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
         auctionDate: this.formatDate(d.auctionDate)
       },
       penaltyOrderDate: this.formatDate(d.penaltyOrderDate ?? d.PenaltyOrderDate),
+      calculationSummaryResponses: d.calculationSummaryResponses
+        ? {
+          amountReceived25Percnt: this.coerceNumber(d.calculationSummaryResponses.amountReceived25Percnt),
+          totalInstallmentDueAmount: this.coerceNumber(d.calculationSummaryResponses.totalInstallmentDueAmount),
+          totalReceivedAmountwithout25Percent: this.coerceNumber(
+            d.calculationSummaryResponses.totalReceivedAmountwithout25Percent
+          ),
+          totalcalculatePenalInterest: this.coerceNumber(d.calculationSummaryResponses.totalcalculatePenalInterest),
+          totalPenalityAmount: this.coerceNumber(d.calculationSummaryResponses.totalPenalityAmount),
+          totalPendingAmountInstallmentandPenality: this.coerceNumber(
+            d.calculationSummaryResponses.totalPendingAmountInstallmentandPenality
+          ),
+          totalPendingAmountwithPenalInterest: this.coerceNumber(
+            d.calculationSummaryResponses.totalPendingAmountwithPenalInterest
+          )
+        }
+        : undefined,
       initialDeposits,
       dueInstallments,
       installmentReceipts,
@@ -973,22 +990,22 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
   }
 
   // Total Pending Installments = Due Installments Total Due Amount − Installments Amount Received total
-  getTotalPendingAmount(): number {
-    if (!this.balanceData) {
-      return 0;
-    }
-    const dueInstallmentsTotalDue = this.getTotal(this.balanceData.dueInstallments, 'totalDueAmount');
-    const installmentReceivedTotal = this.getTotal(this.balanceData.installmentReceipts, 'draftAmount');
-    const totalPenalityAmount = this.getTotal(this.balanceData.interestAndPenaltyDetails, 'penaltyAmount');
-    return (dueInstallmentsTotalDue + totalPenalityAmount) - installmentReceivedTotal;
-  }
+  // getTotalPendingAmount(): number {
+  //   if (!this.balanceData) {
+  //     return 0;
+  //   }
+  //   const dueInstallmentsTotalDue = this.getTotal(this.balanceData.dueInstallments, 'totalDueAmount');
+  //   const installmentReceivedTotal = this.getTotal(this.balanceData.installmentReceipts, 'draftAmount');
+  //   const totalPenalityAmount = this.getTotal(this.balanceData.interestAndPenaltyDetails, 'penaltyAmount');
+  //   return (dueInstallmentsTotalDue + totalPenalityAmount) - installmentReceivedTotal;
+  // }
 
   // Total due amount fields shows only when the  getTotalPendingInstallmentsAmount() returns value greter then zero 
 
-  getTotalDueAmount(): number {
-    if (!this.balanceData) {
-      return 0;
-    }
-    return this.getTotalPendingAmount() + this.getTotal(this.balanceData.interestAndPenaltyDetails, 'penalInterest');
-  }
+  // getTotalDueAmount(): number {
+  //   if (!this.balanceData) {
+  //     return 0;
+  //   }
+  //   return this.getTotalPendingAmount() + this.getTotal(this.balanceData.interestAndPenaltyDetails, 'penalInterest');
+  // }
 }
