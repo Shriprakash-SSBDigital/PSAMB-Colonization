@@ -7,6 +7,7 @@ using Backend.Models.Entities;
 using Backend.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ApplicationModels;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
@@ -3165,6 +3166,38 @@ namespace Backend.Services.Implementations
                            }).ToList();
             }
 
+
+            // 25 % amount details 
+            response.AmountReceived25Percent = new List<InstallmentDetailsDto>();
+
+            if (response.Installments != null && response.Installments.Count > 0)
+            {
+                var amount25receipts = response.Installments
+                    .Where(x => x.ReceiptDate.HasValue && x.AmountTypeId == 1)
+                    .OrderBy(x => x.ReceiptDate)
+                    .ToList();
+
+                response.AmountReceived25Percent = amount25receipts
+                           .Select(x => new InstallmentDetailsDto
+                           {
+                               Id = x.Id,
+                               ReceiptNo = x.ReceiptNo,
+                               ReceiptDate = x.ReceiptDate,
+                               DraftNo = x.DraftNo,
+                               DraftAmount = x.DraftAmount,
+                               DraftDate = x.DraftDate,
+                               DraftBank = x.DraftBank,
+                               PrincipalAmount = x.PrincipalAmount,
+                               InterestAmount = x.InterestAmount,
+                               OtherAmount = x.OtherAmount,
+                               PenaltyAmount = x.PenaltyAmount,
+                               PenaltyType = x.PenaltyType,
+                               AmountTypeId = x.AmountTypeId,
+                               Remarks = x.Remarks
+
+                           }).ToList();
+            }
+
             if (dataSet.Tables.Count > 6 && dataSet.Tables[6].Rows.Count > 0)
             {
                 var row = dataSet.Tables[6].Rows[0];
@@ -3206,390 +3239,6 @@ namespace Backend.Services.Implementations
 
             response.InstallmentCalculations = new List<InstallmentCalculationDto>();
             response.InstallmentNotCompleted = new List<InstallmentScheduleDto>();
-
-            //if (response.InstallmentSchedules.Count > 0 && response.Installments.Count > 0)
-            //{
-            //    var schedules = response.InstallmentSchedules.OrderBy(x => x.CalculatedDueDate).ToList();
-            //    var receipts = response.Installments.Where(x => x.ReceiptDate.HasValue && x.AmountTypeId != 1).OrderBy(x => x.ReceiptDate).ToList();
-
-            //    int receiptIndex = 0;
-            //    decimal extraBalanceAmount = 0m;
-            //    decimal PendingEMIReceiveAmount = 0m;
-            //    DateTime previousReceiptDate = DateTime.MinValue;
-
-            //    foreach (var schedule in schedules)
-            //    {
-            //        if (!schedule.CalculatedDueDate.HasValue)
-            //            continue;
-
-            //        if (receiptIndex >= receipts.Count)
-            //            break;
-
-            //        decimal receivedAmount;
-            //        DateTime receiptDate;
-
-            //        int delayDays = 0;
-            //        int penalInterestRate = 12;
-            //        int PenalityRateInPercent = 10;
-            //        decimal penalityAmount = 0;
-            //        decimal DueAmount = 0;
-
-            //        DateTime dueDate = schedule.CalculatedDueDate.Value.Date;
-            //        decimal installmentAmount = schedule.TotalEstimatedAmount ?? 0m;
-
-            //        if (installmentAmount <= extraBalanceAmount)
-            //        {
-            //            receiptDate = previousReceiptDate;
-            //            receivedAmount = extraBalanceAmount;
-            //        }
-            //        else
-            //        {
-            //            if (receiptIndex >= receipts.Count)
-            //                break;
-
-            //            var receipt = receipts[receiptIndex];
-
-            //            if (!receipt.ReceiptDate.HasValue)
-            //                continue;
-
-            //            var nextreceivedAmount = receipt.DraftAmount ?? 0m;
-            //            receivedAmount = nextreceivedAmount + extraBalanceAmount;
-
-            //            if (receivedAmount <= 0)
-            //                continue;
-
-            //            receiptDate = receipt.ReceiptDate.Value.Date;
-
-            //            // Save this receipt date because it may
-            //            // be required for the next installment
-            //            previousReceiptDate = receiptDate;
-            //            receiptIndex++;
-            //        }
-
-            //        if (receiptDate >= dueDate)
-            //        {
-            //            //var nextreceivedAmount = receipt.DraftAmount ?? 0m;
-            //           // receivedAmount = nextreceivedAmount;
-
-            //            delayDays = (receiptDate - dueDate).Days;
-            //            if (delayDays > 0)
-            //            {
-            //                penalityAmount = Convert.ToDecimal((installmentAmount * PenalityRateInPercent) / 100);
-
-            //            }
-            //        }
-
-            //            DueAmount = installmentAmount + penalityAmount;
-
-
-
-            //        if (response.InstallmentNotCompleted.Count > 0)
-            //        {
-            //            int InstallmentdelayDays = 0;
-            //            int InstallpenalInterestRate = 12;
-            //            int InstallPenalityRateInPercent = 10;
-            //            decimal pendingAmount = 0;
-            //            decimal InstallmentpenalityAmount = 0;
-
-            //            var pendingInstallment = response.InstallmentNotCompleted[0];
-
-            //            decimal pendingInstallmentAmount = pendingInstallment.TotalEstimatedAmount ?? 0m;
-            //            DateTime dueDateofPendingInstallent = pendingInstallment.CalculatedDueDate.Value.Date;
-            //            var receiveamountwithPreviousDraftAmount = receivedAmount + PendingEMIReceiveAmount;
-
-            //            if(receiptDate >= dueDateofPendingInstallent)
-            //            {
-            //                InstallmentdelayDays = (receiptDate - dueDateofPendingInstallent).Days;
-            //                if (InstallmentdelayDays > 0)
-            //                {
-            //                    InstallmentpenalityAmount = Convert.ToDecimal((pendingInstallmentAmount * InstallPenalityRateInPercent) / 100);
-
-            //                }
-            //            }
-            //            pendingAmount = pendingInstallmentAmount + InstallmentpenalityAmount;
-
-            //            if (receiveamountwithPreviousDraftAmount >= pendingAmount)
-            //            {
-            //                // Pending installment completed
-            //                if (response.AllotmentDate.HasValue && response.AllotmentDate.Value.Year >= 1992)
-            //                {
-            //                    InstallpenalInterestRate = 12;
-            //                }
-            //                else
-            //                {
-            //                    InstallpenalInterestRate = 6;
-            //                }
-
-
-            //                // Your calculation here
-            //                decimal LatepenalInterest = Convert.ToDecimal((pendingInstallmentAmount * InstallmentdelayDays * InstallpenalInterestRate) / 36500);
-
-            //               // decimal totalPenalityAmount = penalInterest + penalityAmount;
-            //                decimal extraAmount = Convert.ToDecimal(receiveamountwithPreviousDraftAmount - pendingAmount);
-            //                //extraBalanceAmount = extraAmount;
-            //                receivedAmount = extraAmount;
-
-            //                response.InstallmentCalculations.Add(new InstallmentCalculationDto
-            //                {
-            //                    InstallmentId = pendingInstallment.Id,
-
-            //                    InstallmentNo = pendingInstallment.InstallmentNo,
-
-            //                    DueDate = dueDateofPendingInstallent,
-
-            //                    ReceiptDate = receiptDate,
-
-            //                    InstallmentAmount = Convert.ToDecimal(pendingInstallment.TotalEstimatedAmount),
-
-            //                    ReceivedAmount = Convert.ToDecimal(receiveamountwithPreviousDraftAmount),
-
-            //                    DelayDays = InstallmentdelayDays,
-
-            //                    PenalInterest = Math.Round(LatepenalInterest, 2),
-            //                    PenaltyRateInPercent = InstallPenalityRateInPercent,
-            //                    PenalityAmount = Math.Round(InstallmentpenalityAmount, 2),
-
-            //                    //TotalPenalityAmount = Math.Round(totalPenalityAmount, 2),
-
-            //                    ExtraAmount = Math.Round(extraAmount, 2)
-            //                });
-
-            //                response.InstallmentNotCompleted.Clear();
-            //            }
-            //            else
-            //            {
-            //                extraBalanceAmount = 0;
-            //                PendingEMIReceiveAmount += receivedAmount;
-            //                response.InstallmentNotCompleted.Add(new InstallmentScheduleDto
-            //                {
-            //                    Id = schedule.Id,
-            //                    PropertyId = schedule.PropertyId,
-            //                    PropertyCode = schedule.PropertyCode,
-            //                    InstallmentNo = schedule.InstallmentNo,
-            //                    CalculatedDueDate = schedule.CalculatedDueDate,
-            //                    BasePrincipal = schedule.BasePrincipal,
-            //                    Interest = schedule.Interest,
-            //                    TotalEstimatedAmount = schedule.TotalEstimatedAmount,
-            //                    IsActive = schedule.IsActive
-            //                });
-            //            }
-            //        }
-
-            //        if (receivedAmount >= DueAmount)
-            //        {
-
-            //            if (response.AllotmentDate.HasValue && response.AllotmentDate.Value.Year >= 1992)
-            //            {
-            //                penalInterestRate = 12;
-            //            }
-            //            else
-            //            {
-            //                penalInterestRate = 6;
-            //            }
-
-
-            //            // Your calculation here
-            //            decimal penalInterest = Convert.ToDecimal((installmentAmount * delayDays * penalInterestRate) / 36500);
-
-            //            //decimal totalPenalityAmount = penalInterest + penalityAmount;
-            //            decimal extraAmount = Convert.ToDecimal(receivedAmount - DueAmount);
-            //            extraBalanceAmount = extraAmount;
-
-            //            response.InstallmentCalculations.Add(new InstallmentCalculationDto
-            //            {
-            //                InstallmentId = schedule.Id,
-
-            //                InstallmentNo = schedule.InstallmentNo,
-
-            //                DueDate = dueDate,
-
-            //                ReceiptDate = receiptDate,
-
-            //                InstallmentAmount = Convert.ToDecimal(installmentAmount),
-
-            //                ReceivedAmount = Convert.ToDecimal(receivedAmount),
-
-            //                DelayDays = delayDays,
-
-            //                PenalInterest = Math.Round(penalInterest, 2),
-            //                PenaltyRateInPercent = PenalityRateInPercent,
-            //                PenalityAmount = Math.Round(penalityAmount, 2),
-
-            //                //TotalPenalityAmount = Math.Round(totalPenalityAmount, 2),
-
-            //                ExtraAmount = Math.Round(extraAmount, 2)
-            //            });
-            //        }
-            //        else
-            //        {
-            //            extraBalanceAmount = 0;
-            //            PendingEMIReceiveAmount = receivedAmount;
-            //            response.InstallmentNotCompleted.Add(new InstallmentScheduleDto
-            //            {
-            //                Id = schedule.Id,
-            //                PropertyId = schedule.PropertyId,
-            //                PropertyCode = schedule.PropertyCode,
-            //                InstallmentNo = schedule.InstallmentNo,
-            //                CalculatedDueDate = schedule.CalculatedDueDate,
-            //                BasePrincipal = schedule.BasePrincipal,
-            //                Interest = schedule.Interest,
-            //                TotalEstimatedAmount = schedule.TotalEstimatedAmount,
-            //                IsActive = schedule.IsActive
-            //            });
-            //        }
-
-            //    }
-            //}
-
-
-
-            //if (response.InstallmentSchedules.Count > 0 && response.Installments.Count > 0)
-            //{
-            //    var schedules = response.InstallmentSchedules
-            //        .Where(x => x.CalculatedDueDate.HasValue)
-            //        .OrderBy(x => x.CalculatedDueDate)
-            //        .ToList();
-
-            //    var receipts = response.Installments
-            //        .Where(x => x.ReceiptDate.HasValue && x.AmountTypeId != 1)
-            //        .OrderBy(x => x.ReceiptDate)
-            //        .ToList();
-
-            //    int receiptIndex = 0;
-
-            //    decimal extraBalanceAmount = 0m;
-            //    DateTime previousReceiptDate = DateTime.MinValue;
-
-            //    // Recalculate results from scratch.
-            //    response.InstallmentCalculations.Clear();
-            //    response.InstallmentNotCompleted.Clear();
-
-            //    foreach (var schedule in schedules)
-            //    {
-            //        DateTime dueDate = schedule.CalculatedDueDate!.Value.Date;
-
-            //        decimal installmentAmount = schedule.TotalEstimatedAmount ?? 0m;
-
-            //        if (installmentAmount <= 0m)
-            //            continue;
-
-            //        decimal receivedAmount = extraBalanceAmount;
-            //        decimal penalityAmount = 0m;
-            //        decimal DueAmount = installmentAmount;
-
-            //        int delayDays = 0;
-            //        int PenalityRateInPercent = 10;
-
-            //        int penalInterestRate =
-            //            response.AllotmentDate.HasValue &&
-            //            response.AllotmentDate.Value.Year >= 1992
-            //                ? 12
-            //                : 6;
-
-            //        DateTime receiptDate = extraBalanceAmount > 0m
-            //            ? previousReceiptDate
-            //            : DateTime.MinValue;
-
-            //        // The previous surplus must not be counted again.
-            //        extraBalanceAmount = 0m;
-
-            //        // Calculate penalty for an existing carried balance.
-            //        if (receiptDate != DateTime.MinValue)
-            //        {
-            //            delayDays = Math.Max(0, (receiptDate - dueDate).Days);
-
-            //            penalityAmount = delayDays > 0
-            //                ? Math.Round(
-            //                    installmentAmount * PenalityRateInPercent / 100m, 2)
-            //                : 0m;
-
-            //            DueAmount = installmentAmount + penalityAmount;
-            //        }
-
-            //        // Keep consuming receipts until the installment is fully paid.
-            //        while (receivedAmount < DueAmount &&
-            //               receiptIndex < receipts.Count)
-            //        {
-            //            var receipt = receipts[receiptIndex++];
-
-            //            decimal nextReceivedAmount = receipt.DraftAmount ?? 0m;
-
-            //            if (nextReceivedAmount <= 0m)
-            //                continue;
-
-            //            receivedAmount += nextReceivedAmount;
-
-            //            receiptDate = receipt.ReceiptDate!.Value.Date;
-            //            previousReceiptDate = receiptDate;
-
-            //            delayDays = Math.Max(0, (receiptDate - dueDate).Days);
-
-            //            penalityAmount = delayDays > 0
-            //                ? Math.Round(
-            //                    installmentAmount * PenalityRateInPercent / 100m, 2)
-            //                : 0m;
-
-            //            DueAmount = installmentAmount + penalityAmount;
-            //        }
-
-            //        // INSTALLMENT NOT COMPLETED
-            //        if (receivedAmount < DueAmount)
-            //        {
-            //            response.InstallmentNotCompleted.Add(
-            //                new InstallmentScheduleDto
-            //                {
-            //                    Id = schedule.Id,
-            //                    PropertyId = schedule.PropertyId,
-            //                    PropertyCode = schedule.PropertyCode,
-            //                    InstallmentNo = schedule.InstallmentNo,
-            //                    CalculatedDueDate = schedule.CalculatedDueDate,
-            //                    BasePrincipal = schedule.BasePrincipal,
-            //                    Interest = schedule.Interest,
-            //                    TotalEstimatedAmount = schedule.TotalEstimatedAmount,
-            //                    IsActive = schedule.IsActive
-            //                });
-
-            //            // Do not transfer this partial payment to the next
-            //            // installment. It has already been consumed by this one.
-            //            extraBalanceAmount = 0m;
-            //            continue;
-            //        }
-
-            //        // INSTALLMENT COMPLETED
-            //        decimal penalInterest = Math.Round(
-            //            installmentAmount * delayDays * penalInterestRate / 36500m,
-            //            2);
-
-            //        decimal extraAmount = receivedAmount - DueAmount;
-
-            //        response.InstallmentCalculations.Add(new InstallmentCalculationDto
-            //            {
-            //                InstallmentId = schedule.Id,
-            //                InstallmentNo = schedule.InstallmentNo,
-            //                DueDate = dueDate,
-            //                ReceiptDate = receiptDate,
-            //                InstallmentAmount = installmentAmount,
-            //                ReceivedAmount = receivedAmount,
-            //                DelayDays = delayDays,
-            //                PenalInterest = penalInterest,
-            //                PenaltyRateInPercent = PenalityRateInPercent,
-            //                PenalityAmount = Math.Round(penalityAmount, 2),
-            //                ExtraAmount = Math.Round(extraAmount, 2)
-            //            });
-
-            //        // Carry forward only the actual surplus.
-            //        extraBalanceAmount = extraAmount;
-            //    }
-
-            //    // Receipts left after all installment schedules are completed.
-            //    decimal remainingReceiptAmount = extraBalanceAmount;
-
-            //    for (int i = receiptIndex; i < receipts.Count; i++)
-            //    {
-            //        remainingReceiptAmount += receipts[i].DraftAmount ?? 0m;
-            //    }
-
-            //}
 
 
             /* Calculation first penalty calculate */
@@ -3660,7 +3309,7 @@ namespace Backend.Services.Implementations
                     decimal receivedAmount = extraBalanceAmount;
                     decimal TotalpenalityAmount = TotalPenaltyAppliedAmount;
                     TotalPenaltyAppliedAmount = 0m;
-                    decimal DueAmount = installmentAmount +TotalpenalityAmount;
+                    decimal DueAmount = installmentAmount + TotalpenalityAmount;
 
                     int delayDays = 0;
                     // int PenalityRateInPercent = 10;
@@ -3932,6 +3581,35 @@ namespace Backend.Services.Implementations
             }
 
 
+            // calculation summary 
+            decimal AmountReceived25Percent = Math.Round(response.AmountReceived25Percent.Sum(x => x.DraftAmount ?? 0m), 2);
+            decimal TotalInstallmentDueAmount = Math.Round(response.InstallmentSchedules.Sum(x => x.TotalEstimatedAmount ?? 0m), 2);
+            decimal TotalReceivedAmountwithout25Percent = Math.Round(response.Installments.Where(x => x.AmountTypeId == 2).Sum(x => x.DraftAmount ?? 0m), 2);
+            decimal TotalcalculatePenalInterest = Math.Round(response.InstallmentCalculations.Sum(x => x.PenalInterest), 2);
+            decimal TotalPenalityAmount = Math.Round(response.InstallmentCalculations.Sum(x => x.PenalityAmount), 2);
+            decimal TotalPendingAmountInstallmentandPenality = Math.Round((TotalInstallmentDueAmount + TotalPenalityAmount) - TotalReceivedAmountwithout25Percent, 2);
+
+            decimal TotalPendingAmountwithPenalInterest = 0.00m;
+
+            if (TotalPendingAmountInstallmentandPenality <= 0)
+            {
+                TotalPendingAmountwithPenalInterest = Math.Round(TotalPendingAmountInstallmentandPenality + TotalcalculatePenalInterest, 2);
+                TotalPendingAmountInstallmentandPenality = 0.00m;
+            }
+
+
+            response.CalculationSummaryResponses = new InstallmentCalculationSummaryResponse
+            {
+                AmountReceived25Percnt = AmountReceived25Percent,
+                TotalInstallmentDueAmount = TotalInstallmentDueAmount,
+                TotalReceivedAmountwithout25Percent = TotalReceivedAmountwithout25Percent,
+                TotalcalculatePenalInterest = TotalcalculatePenalInterest,
+                TotalPenalityAmount = TotalPenalityAmount,
+                TotalPendingAmountInstallmentandPenality = TotalPendingAmountInstallmentandPenality,
+                TotalPendingAmountwithPenalInterest = TotalPendingAmountwithPenalInterest
+            };
+
+
             return response;
         }
 
@@ -3970,6 +3648,731 @@ namespace Backend.Services.Implementations
             {
                 return ApiResponse<List<PropertyTimelineHistoryDto>>.Fail(ex.Message);
             }
+        }
+
+
+
+        public async Task<List<PropertyNocDetailsDto>> GetPropertyDetailsByMandiForNocDetails(int mandiId,int pageNumber,int pageSize)
+        {
+            var connection = (SqlConnection)_context.Database.GetDbConnection();
+
+            await connection.OpenAsync();
+
+            using var command = new SqlCommand("sp_GetPropertyDetailsByMandiForNocDetails", connection);
+
+            command.CommandType = CommandType.StoredProcedure;
+
+            command.Parameters.AddWithValue("@MandiId", mandiId);
+            command.Parameters.AddWithValue("@PageNumber",pageNumber);
+            command.Parameters.AddWithValue("@PageSize",pageSize);
+
+            using var adapter = new SqlDataAdapter(command);
+
+            var dataSet = new DataSet();
+
+            adapter.Fill(dataSet);
+
+            var response = new List<PropertyNocDetailsDto>();
+
+            if (dataSet.Tables.Count > 0 &&
+                dataSet.Tables[0].Rows.Count > 0)
+            {
+                foreach (DataRow row in dataSet.Tables[0].Rows)
+                {
+                    int propertyId = Convert.ToInt32(row["PropertyId"]);
+
+                    var property =MapPropertydetailscalculationforNoc(dataSet,propertyId);
+
+                    response.Add(property);
+                }
+            }
+
+            return response;
+        }
+
+
+        // binding for noc details
+        private PropertyNocDetailsDto MapPropertydetailscalculationforNoc(DataSet dataSet,int propertyId)
+        {
+            var response = new PropertyNocDetailsDto();
+
+            // =====================================
+            // TABLE 0 - Property Details
+            // =====================================
+
+            if (dataSet.Tables.Count > 0)
+            {
+                var table = dataSet.Tables[0];
+
+                var row = table.AsEnumerable()
+                    .FirstOrDefault(x =>
+                        x["PropertyId"] != DBNull.Value &&
+                        Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+                if (row != null)
+                {
+                    response.Id = row["PropertyId"] != DBNull.Value
+                        ? Convert.ToInt32(row["PropertyId"])
+                        : 0;
+
+                    response.PropertyCode = row["PropertyCode"]?.ToString();
+
+                    response.MandiId = row["MandiId"] != DBNull.Value
+                        ? Convert.ToInt32(row["MandiId"])
+                        : 0;
+
+                    response.BranchId = row["BranchId"] != DBNull.Value
+                        ? Convert.ToInt32(row["BranchId"])
+                        : 0;
+
+                    response.DistrictId = row["DistrictId"] != DBNull.Value
+                        ? Convert.ToInt32(row["DistrictId"])
+                        : 0;
+
+                    response.PlotTypeId = row["PlotTypeId"] != DBNull.Value
+                        ? Convert.ToInt32(row["PlotTypeId"])
+                        : null;
+
+                    response.PlotType = row["PlotType"] != DBNull.Value
+                        ? Convert.ToString(row["PlotType"])
+                        : null;
+
+                    response.PlanId = row["PlanId"] != DBNull.Value
+                        ? Convert.ToInt32(row["PlanId"])
+                        : null;
+
+                    //response.PlanName = table.Columns.Contains("PlanName") &&
+                    //                     row["PlanName"] != DBNull.Value
+                    //    ? row["PlanName"].ToString()
+                    //    : null;
+
+                    response.PlotSize = row["PlotSize"] != DBNull.Value
+                        ? Convert.ToString(row["PlotSize"])
+                        : null;
+
+                    response.PlotNo = row["PlotNo"] != DBNull.Value
+                        ? Convert.ToInt32(row["PlotNo"])
+                        : null;
+
+                    //response.PlotStatus = row["PropertyStatus"] != DBNull.Value
+                    //    ? Convert.ToString(row["PropertyStatus"])
+                    //    : null;
+
+                    //response.AssetVerified = row["IsAssetVerified"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsAssetVerified"])
+                    //    : null;
+
+                    //response.NdcGenerated = row["IsNDCGenerated"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsNDCGenerated"])
+                    //    : null;
+
+                    //response.NdcIssued = row["IsNDCIssued"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsNDCIssued"])
+                    //    : null;
+
+                    //response.AnyComplaint = row["IsAnyComplaint"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsAnyComplaint"])
+                    //    : null;
+
+                    //response.IsDefaulter = row["IsDefaulter"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsDefaulter"])
+                    //    : null;
+
+                    //response.AssetSurrendered = row["IsAssetSurrendered"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsAssetSurrendered"])
+                    //    : null;
+
+                    //response.IsAssetLocked = row["IsLocked"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsLocked"])
+                    //    : null;
+
+                    //response.AssetResumed = row["IsAssetResumed"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsAssetResumed"])
+                    //    : null;
+
+                    //response.IsAuctioned = row["IsAssetAuctioned"] != DBNull.Value
+                    //    ? Convert.ToBoolean(row["IsAssetAuctioned"])
+                    //    : null;
+
+                    //response.PropertyCategoryId = row["PropertyCategoryId"] != DBNull.Value
+                    //    ? Convert.ToInt32(row["PropertyCategoryId"])
+                    //    : null;
+
+                    //response.PropertyTypeId = row["PropertyTypeId"] != DBNull.Value
+                    //    ? Convert.ToInt32(row["PropertyTypeId"])
+                    //    : null;
+
+                    response.DistrictName = row["DistrictName"] != DBNull.Value
+                        ? Convert.ToString(row["DistrictName"])
+                        : null;
+
+                    response.MandiName = row["MandiName"] != DBNull.Value
+                        ? Convert.ToString(row["MandiName"])
+                        : null;
+
+                    response.PenaltyOrderDate = row["PenaltyOrderDate"] != DBNull.Value
+                        ? Convert.ToDateTime(row["PenaltyOrderDate"])
+                        : null;
+
+                    response.PenaltyRateInorder = row["PenaltyRateInorder"] != DBNull.Value
+                        ? Convert.ToInt32(row["PenaltyRateInorder"])
+                        : 0;
+                }
+            }
+
+            // =====================================
+            // TABLE 1 - Property Allottee Details
+            // =====================================
+
+            if (dataSet.Tables.Count > 1)
+            {
+                var row = dataSet.Tables[1].AsEnumerable()
+                    .FirstOrDefault(x =>
+                        x["PropertyId"] != DBNull.Value &&
+                        Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+                if (row != null)
+                {
+                    response.BidderName = row["AllotteeName"] != DBNull.Value
+                        ? row["AllotteeName"]?.ToString()
+                        : null;
+
+                    //response.Email = row["EmailId"] != DBNull.Value
+                    //    ? row["EmailId"]?.ToString()
+                    //    : null;
+
+                    response.FatherOrHusbandName = row["AllotteeFatherName"] != DBNull.Value
+                        ? row["AllotteeFatherName"]?.ToString()
+                        : null;
+
+                    //response.PANNo = row["PanNumber"] != DBNull.Value
+                    //    ? row["PanNumber"]?.ToString()
+                    //    : null;
+
+                    //response.MobileNo = row["MobileNo"] != DBNull.Value
+                    //    ? row["MobileNo"]?.ToString()
+                    //    : null;
+
+                    //response.OwnerStateID = row["StateId"] != DBNull.Value
+                    //    ? Convert.ToInt32(row["StateId"])
+                    //    : null;
+
+                    //response.OwnerDistrtictID = row["DistrictId"] != DBNull.Value
+                    //    ? Convert.ToInt32(row["DistrictId"])
+                    //    : null;
+
+                    //response.OwnerCityID = row["CityId"] != DBNull.Value
+                    //    ? Convert.ToInt32(row["CityId"])
+                    //    : null;
+
+                    //response.Address = row["AllotteeAddress"] != DBNull.Value
+                    //    ? row["AllotteeAddress"]?.ToString()
+                    //    : null;
+                }
+            }
+
+            // =====================================
+            // TABLE 2 - Property Auction Details
+            // =====================================
+
+            if (dataSet.Tables.Count > 2)
+            {
+                var row = dataSet.Tables[2].AsEnumerable()
+                    .FirstOrDefault(x =>
+                        x["PropertyId"] != DBNull.Value &&
+                        Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+                if (row != null)
+                {
+                    //response.AuctionDate = row["AuctionDate"] != DBNull.Value
+                    //    ? Convert.ToDateTime(row["AuctionDate"])
+                    //    : null;
+
+                    //response.ReservePrice = row["ReservePrice"] != DBNull.Value
+                    //    ? Convert.ToDecimal(row["ReservePrice"])
+                    //    : null;
+
+                    //response.FinalBidPrice = row["SalesAmount"] != DBNull.Value
+                    //    ? Convert.ToDecimal(row["SalesAmount"])
+                    //    : null;
+
+                    response.AllotmentDate = row["DateOfAllotment"] != DBNull.Value
+                        ? Convert.ToDateTime(row["DateOfAllotment"])
+                        : null;
+
+                    //response.DueAmount = row["BalanceAmount"] != DBNull.Value
+                    //    ? Convert.ToDecimal(row["BalanceAmount"])
+                    //    : null;
+                }
+            }
+
+            // =====================================
+            // TABLE 3 - Property Installment Details
+            // =====================================
+
+            response.InstallmentSchedules = new List<InstallmentScheduleDto>();
+
+            if (dataSet.Tables.Count > 3)
+            {
+                var table = dataSet.Tables[3];
+
+                var rows = table.AsEnumerable()
+                    .Where(x =>
+                        x["PropertyId"] != DBNull.Value &&
+                        Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+                foreach (DataRow row in rows)
+                {
+                    var schedule = new InstallmentScheduleDto
+                    {
+                        Id = row["InstallmentId"] != DBNull.Value
+                            ? Convert.ToInt32(row["InstallmentId"])
+                            : 0,
+
+                        PropertyId = row["PropertyId"] != DBNull.Value
+                            ? Convert.ToInt32(row["PropertyId"])
+                            : 0,
+
+                        PropertyCode = row["AllotteeCode"] != DBNull.Value
+                            ? row["AllotteeCode"]?.ToString()
+                            : null,
+
+                        InstallmentNo = row["InstallmentNo"] != DBNull.Value
+                            ? Convert.ToString(row["InstallmentNo"])
+                            : null,
+
+                        CalculatedDueDate = row["DueDate"] != DBNull.Value
+                            ? Convert.ToDateTime(row["DueDate"])
+                            : null,
+
+                        BasePrincipal = row["DueAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["DueAmount"])
+                            : 0,
+
+                        Interest = row["Interest"] != DBNull.Value
+                            ? Convert.ToDecimal(row["Interest"])
+                            : 0,
+
+                        TotalEstimatedAmount = row["TotalDueAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["TotalDueAmount"])
+                            : 0
+                    };
+
+                    response.InstallmentSchedules.Add(schedule);
+                }
+            }
+
+            // =====================================
+            // TABLE 5 - Property Payment Draft Details
+            // =====================================
+
+            response.Installments = new List<InstallmentDetailsDto>();
+
+            if (dataSet.Tables.Count > 5)
+            {
+                var table = dataSet.Tables[5];
+
+                var rows = table.AsEnumerable()
+                    .Where(x =>
+                        x["PropertyId"] != DBNull.Value &&
+                        Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+                foreach (DataRow row in rows)
+                {
+                    var installment = new InstallmentDetailsDto
+                    {
+                        Id = row["DraftId"] != DBNull.Value
+                            ? Convert.ToInt32(row["DraftId"])
+                            : 0,
+
+                        ReceiptNo = row["ReceiptNo"] != DBNull.Value
+                            ? row["ReceiptNo"]?.ToString()
+                            : null,
+
+                        ReceiptDate = row["ReceiptDate"] != DBNull.Value
+                            ? Convert.ToDateTime(row["ReceiptDate"])
+                            : null,
+
+                        DraftNo = row["DraftNo"] != DBNull.Value
+                            ? row["DraftNo"]?.ToString()
+                            : null,
+
+                        DraftAmount = row["DraftAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["DraftAmount"])
+                            : null,
+
+                        DraftDate = row["DraftDate"] != DBNull.Value
+                            ? Convert.ToDateTime(row["DraftDate"])
+                            : null,
+
+                        DraftBank = row["ChallanBank"] != DBNull.Value
+                            ? row["DraftBankId"]?.ToString()
+                            : null,
+
+                        PrincipalAmount = row["PrincipalAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["PrincipalAmount"])
+                            : null,
+
+                        InterestAmount = row["InterestAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["InterestAmount"])
+                            : null,
+
+                        OtherAmount = row["OtherAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["OtherAmount"])
+                            : null,
+
+                        PenaltyAmount = row["PenalityAmount"] != DBNull.Value
+                            ? Convert.ToDecimal(row["PenalityAmount"])
+                            : null,
+
+                        PenaltyType = row["PenalityTypeId"] != DBNull.Value
+                            ? row["PenalityTypeId"]?.ToString()
+                            : null,
+
+                        AmountTypeId = row["AmountTypeId"] != DBNull.Value
+                            ? Convert.ToInt32(row["AmountTypeId"])
+                            : 0,
+
+                        Remarks = row["Remarks"] != DBNull.Value
+                            ? row["Remarks"]?.ToString()
+                            : null
+                    };
+
+                    response.Installments.Add(installment);
+                }
+            }
+
+            // =====================================
+            // Other Amount Received
+            // =====================================
+
+            //response.OtherAmountReceivedInstallments = response.Installments
+            //    .Where(x => x.ReceiptDate.HasValue &&
+            //                x.AmountTypeId != 1 &&
+            //                x.AmountTypeId != 2)
+            //    .OrderBy(x => x.ReceiptDate)
+            //    .Select(x => new InstallmentDetailsDto
+            //    {
+            //        Id = x.Id,
+            //        ReceiptNo = x.ReceiptNo,
+            //        ReceiptDate = x.ReceiptDate,
+            //        DraftNo = x.DraftNo,
+            //        DraftAmount = x.DraftAmount,
+            //        DraftDate = x.DraftDate,
+            //        DraftBank = x.DraftBank,
+            //        PrincipalAmount = x.PrincipalAmount,
+            //        InterestAmount = x.InterestAmount,
+            //        OtherAmount = x.OtherAmount,
+            //        PenaltyAmount = x.PenaltyAmount,
+            //        PenaltyType = x.PenaltyType,
+            //        AmountTypeId = x.AmountTypeId,
+            //        Remarks = x.Remarks
+            //    }).ToList();
+
+            // =====================================
+            // 25% Amount Received
+            // =====================================
+
+            response.AmountReceived25Percent = response.Installments
+                .Where(x => x.ReceiptDate.HasValue && x.AmountTypeId == 1)
+                .OrderBy(x => x.ReceiptDate)
+                .Select(x => new InstallmentDetailsDto
+                {
+                    Id = x.Id,
+                    ReceiptNo = x.ReceiptNo,
+                    ReceiptDate = x.ReceiptDate,
+                    DraftNo = x.DraftNo,
+                    DraftAmount = x.DraftAmount,
+                    DraftDate = x.DraftDate,
+                    DraftBank = x.DraftBank,
+                    PrincipalAmount = x.PrincipalAmount,
+                    InterestAmount = x.InterestAmount,
+                    OtherAmount = x.OtherAmount,
+                    PenaltyAmount = x.PenaltyAmount,
+                    PenaltyType = x.PenaltyType,
+                    AmountTypeId = x.AmountTypeId,
+                    Remarks = x.Remarks
+                }).ToList();
+
+            // =====================================
+            // TABLE 6 - Form Fee
+            // =====================================
+
+            //if (dataSet.Tables.Count > 6)
+            //{
+            //    var row = dataSet.Tables[6].AsEnumerable()
+            //        .FirstOrDefault(x =>
+            //            x["PropertyId"] != DBNull.Value &&
+            //            Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+            //    if (row != null)
+            //    {
+            //        response.FormTransactionId = row["DraftNo"] != DBNull.Value
+            //            ? row["DraftNo"]?.ToString()
+            //            : null;
+
+            //        response.FormTxnDate = row["ReceiptDate"] != DBNull.Value
+            //            ? Convert.ToDateTime(row["ReceiptDate"])
+            //            : null;
+
+            //        response.FormPaidAmount = row["DraftAmount"] != DBNull.Value
+            //            ? Convert.ToDecimal(row["DraftAmount"])
+            //            : null;
+            //    }
+            //}
+
+            // =====================================
+            // TABLE 7 - Allotment Fee
+            // =====================================
+
+            //if (dataSet.Tables.Count > 7)
+            //{
+            //    var row = dataSet.Tables[7].AsEnumerable()
+            //        .FirstOrDefault(x =>
+            //            x["PropertyId"] != DBNull.Value &&
+            //            Convert.ToInt32(x["PropertyId"]) == propertyId);
+
+            //    if (row != null)
+            //    {
+            //        response.AllotmentTxnId = row["DraftNo"] != DBNull.Value
+            //            ? row["DraftNo"]?.ToString()
+            //            : null;
+
+            //        response.AllotmentTransactionDate = row["ReceiptDate"] != DBNull.Value
+            //            ? Convert.ToDateTime(row["ReceiptDate"])
+            //            : null;
+
+            //        response.AllotmentAmount = row["DraftAmount"] != DBNull.Value
+            //            ? Convert.ToDecimal(row["DraftAmount"])
+            //            : null;
+            //    }
+            //}
+
+            // =====================================
+            // TABLE 4 - Property E-Auction Registration
+            // =====================================
+            // Not mapped here because the original mapper did not provide
+            // the E-Auction Registration column-to-DTO bindings.
+            // Add those bindings once the required columns are confirmed.
+
+            // =====================================
+            // Installment Calculations
+            // =====================================
+
+            response.InstallmentCalculations = new List<InstallmentCalculationDto>();
+            response.InstallmentNotCompleted = new List<InstallmentScheduleDto>();
+
+            /* Keep your existing first penalty calculation block here.
+               No change is required to its calculation logic. */
+
+            response.InstallmentCalculations = new List<InstallmentCalculationDto>();
+            response.InstallmentNotCompleted = new List<InstallmentScheduleDto>();
+
+            /* Calculation first penalty calculate */
+
+            if (response.InstallmentSchedules.Count > 0 &&
+                response.Installments.Count > 0)
+            {
+                var schedules = response.InstallmentSchedules
+                    .Where(x => x.CalculatedDueDate.HasValue)
+                    .OrderBy(x => x.CalculatedDueDate)
+                    .ToList();
+
+                var receipts = response.Installments
+                    .Where(x => x.ReceiptDate.HasValue &&
+                                x.AmountTypeId != 1 &&
+                                x.AmountTypeId == 2)
+                    .OrderBy(x => x.ReceiptDate)
+                    .ToList();
+
+                DateTime? orderDatePenalty = response.PenaltyOrderDate;
+                int rateInorder = response.PenaltyRateInorder;
+
+                DateTime penaltyOrderDate = DateTime.MinValue;
+                int penaltyPercentRateInorder = rateInorder;
+                decimal TotalPenaltyAppliedAmount = 0m;
+
+                if (orderDatePenalty != null)
+                {
+                    penaltyOrderDate = orderDatePenalty.Value;
+                }
+
+                if (penaltyOrderDate != DateTime.MinValue)
+                {
+                    foreach (var schedule in schedules)
+                    {
+                        DateTime dueDate = schedule.CalculatedDueDate!.Value.Date;
+
+                        decimal installmentAmount = schedule.TotalEstimatedAmount ?? 0m;
+
+                        decimal penaltyapplied =
+                            (installmentAmount * penaltyPercentRateInorder) / 100;
+
+                        TotalPenaltyAppliedAmount += penaltyapplied;
+                    }
+                }
+
+                int receiptIndex = 0;
+
+                decimal extraBalanceAmount = 0m;
+                DateTime previousReceiptDate = DateTime.MinValue;
+
+                response.InstallmentCalculations.Clear();
+                response.InstallmentNotCompleted.Clear();
+
+                foreach (var schedule in schedules)
+                {
+                    DateTime dueDate = schedule.CalculatedDueDate!.Value.Date;
+
+                    decimal installmentAmount = schedule.TotalEstimatedAmount ?? 0m;
+
+                    decimal penalityAmount = 0m;
+
+                    if (installmentAmount <= 0m)
+                        continue;
+
+                    if (penaltyOrderDate != DateTime.MinValue)
+                    {
+                        decimal penalty =
+                            (installmentAmount * penaltyPercentRateInorder) / 100;
+
+                        penalityAmount = penalty;
+                    }
+
+                    decimal receivedAmount = extraBalanceAmount;
+                    decimal TotalpenalityAmount = TotalPenaltyAppliedAmount;
+
+                    TotalPenaltyAppliedAmount = 0m;
+
+                    decimal DueAmount = installmentAmount + TotalpenalityAmount;
+
+                    int delayDays = 0;
+
+                    int penalInterestRate =
+                        response.AllotmentDate.HasValue &&
+                        response.AllotmentDate.Value.Year >= 1992
+                            ? 12
+                            : 6;
+
+                    DateTime receiptDate = extraBalanceAmount > 0m
+                        ? previousReceiptDate
+                        : DateTime.MinValue;
+
+                    extraBalanceAmount = 0m;
+
+                    if (receiptDate != DateTime.MinValue)
+                    {
+                        delayDays = Math.Max(0, (receiptDate - dueDate).Days);
+
+                        DueAmount = installmentAmount + TotalpenalityAmount;
+                    }
+
+                    while (receivedAmount < DueAmount &&
+                           receiptIndex < receipts.Count)
+                    {
+                        var receipt = receipts[receiptIndex++];
+
+                        decimal nextReceivedAmount = receipt.DraftAmount ?? 0m;
+
+                        if (nextReceivedAmount <= 0m)
+                            continue;
+
+                        receivedAmount += nextReceivedAmount;
+
+                        receiptDate = receipt.ReceiptDate!.Value.Date;
+                        previousReceiptDate = receiptDate;
+
+                        delayDays = Math.Max(0, (receiptDate - dueDate).Days);
+                    }
+
+                    // INSTALLMENT NOT COMPLETED
+                    if (receivedAmount < DueAmount)
+                    {
+                        response.InstallmentNotCompleted.Add(
+                            new InstallmentScheduleDto
+                            {
+                                Id = schedule.Id,
+                                PropertyId = schedule.PropertyId,
+                                PropertyCode = schedule.PropertyCode,
+                                InstallmentNo = schedule.InstallmentNo,
+                                CalculatedDueDate = schedule.CalculatedDueDate,
+                                BasePrincipal = schedule.BasePrincipal,
+                                Interest = schedule.Interest,
+                                TotalEstimatedAmount = schedule.TotalEstimatedAmount,
+                                IsActive = schedule.IsActive
+                            });
+
+                        extraBalanceAmount = 0m;
+                        continue;
+                    }
+
+                    // INSTALLMENT COMPLETED
+                    decimal penalInterest = Math.Round(
+                        installmentAmount * delayDays * penalInterestRate / 36500m,
+                        2);
+
+                    decimal extraAmount = receivedAmount - DueAmount;
+
+                    response.InstallmentCalculations.Add(
+                        new InstallmentCalculationDto
+                        {
+                            InstallmentId = schedule.Id,
+                            InstallmentNo = schedule.InstallmentNo,
+                            DueDate = dueDate,
+                            ReceiptDate = receiptDate,
+                            InstallmentAmount = installmentAmount,
+                            ReceivedAmount = receivedAmount,
+                            DelayDays = delayDays,
+                            PenalInterest = penalInterest,
+                            PenaltyRateInPercent = penaltyPercentRateInorder,
+                            PenalityAmount = Math.Round(penalityAmount, 2),
+                            TotalPenalityAmount = Math.Round(TotalpenalityAmount, 2),
+                            ExtraAmount = Math.Round(extraAmount, 2)
+                        });
+
+                    extraBalanceAmount = extraAmount;
+                }
+
+                decimal remainingReceiptAmount = extraBalanceAmount;
+
+                for (int i = receiptIndex; i < receipts.Count; i++)
+                {
+                    remainingReceiptAmount += receipts[i].DraftAmount ?? 0m;
+                }
+            }
+
+
+            // =====================================
+            // Calculation Summary
+            // =====================================
+            decimal AmountReceived25Percent = Math.Round(response.AmountReceived25Percent.Sum(x => x.DraftAmount ?? 0m), 2);
+            decimal TotalInstallmentDueAmount = Math.Round(response.InstallmentSchedules.Sum(x => x.TotalEstimatedAmount ?? 0m), 2);
+            decimal TotalReceivedAmountwithout25Percent = Math.Round(response.Installments.Where(x => x.AmountTypeId == 2).Sum(x => x.DraftAmount ?? 0m), 2);
+            decimal TotalcalculatePenalInterest = Math.Round(response.InstallmentCalculations.Sum(x => x.PenalInterest), 2);
+            decimal TotalPenalityAmount = Math.Round(response.InstallmentCalculations.Sum(x => x.PenalityAmount), 2);
+            decimal TotalPendingAmountInstallmentandPenality = Math.Round((TotalInstallmentDueAmount + TotalPenalityAmount) - TotalReceivedAmountwithout25Percent, 2);
+
+            decimal TotalPendingAmountwithPenalInterest = 0.00m;
+
+            if (TotalPendingAmountInstallmentandPenality <= 0)
+            {
+                TotalPendingAmountwithPenalInterest = Math.Round(TotalPendingAmountInstallmentandPenality + TotalcalculatePenalInterest, 2);
+                TotalPendingAmountInstallmentandPenality = 0.00m;
+            }
+
+
+            response.CalculationSummaryResponses = new InstallmentCalculationSummaryResponse
+            {
+                AmountReceived25Percnt = AmountReceived25Percent,
+                TotalInstallmentDueAmount = TotalInstallmentDueAmount,
+                TotalReceivedAmountwithout25Percent = TotalReceivedAmountwithout25Percent,
+                TotalcalculatePenalInterest = TotalcalculatePenalInterest,
+                TotalPenalityAmount = TotalPenalityAmount,
+                TotalPendingAmountInstallmentandPenality = TotalPendingAmountInstallmentandPenality,
+                TotalPendingAmountwithPenalInterest = TotalPendingAmountwithPenalInterest
+            };
+
+            return response;
         }
 
     }

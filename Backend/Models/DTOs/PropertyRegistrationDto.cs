@@ -136,12 +136,14 @@ namespace Backend.Models.Dtos
 
         public int? ApplicationStatusId { get; set; }
 
+        public List<InstallmentDetailsDto>? AmountReceived25Percent { get; set; }
         public List<InstallmentDetailsDto>? Installments { get; set; }
         public List<InstallmentDetailsDto>? FutureInstallments { get; set; }
         public List<InstallmentDetailsDto>? OtherAmountReceivedInstallments { get; set; }
         public List<InstallmentScheduleDto>? InstallmentSchedules { get; set; }
         public List<InstallmentScheduleDto>? InstallmentNotCompleted { get; set; }
         public List<InstallmentCalculationDto>? InstallmentCalculations { get; set; }
+        public InstallmentCalculationSummaryResponse? CalculationSummaryResponses { get; set; }
         public string PlotStatus { get; set; } = string.Empty;
         public int? PropertyCategoryId { get; set; }
         public long? CreatedBy { get; set; }
@@ -306,5 +308,61 @@ namespace Backend.Models.Dtos
         public decimal TotalPenalityAmount { get; set; }
 
         public decimal ExtraAmount { get; set; }
+    }
+    public class InstallmentCalculationSummaryResponse
+    {
+        public decimal AmountReceived25Percnt { get; set; }
+        public decimal TotalInstallmentDueAmount { get; set; }
+        public decimal TotalReceivedAmountwithout25Percent { get; set; }
+        public decimal TotalcalculatePenalInterest { get; set; }
+        public decimal TotalPenalityAmount { get; set; }
+        public decimal TotalPendingAmountInstallmentandPenality { get; set; }
+        public decimal TotalPendingAmountwithPenalInterest { get; set; }
+    }
+
+
+    // mandi wise property dto for noc page
+    public class PropertyNocDetailsDto
+    {
+        public int Id { get; set; }
+        public string? PropertyCode { get; set; }
+        public int MandiId { get; set; }
+        public int BranchId { get; set; }
+        public int DistrictId { get; set; }
+
+        public int? PlotTypeId { get; set; }
+        public string? PlotType { get; set; }
+        public int? PlanId { get; set; }
+        public string? PlotSize { get; set; }
+        public int? PlotNo { get; set; }
+
+        // Allottee Details
+        public string? BidderName { get; set; }
+        public string? FatherOrHusbandName { get; set; }
+
+        // Financial Details
+        public DateTime? AllotmentDate { get; set; }
+
+        // Installment Details
+        public List<InstallmentDetailsDto>? AmountReceived25Percent { get; set; }
+        public List<InstallmentDetailsDto>? Installments { get; set; }
+        public List<InstallmentDetailsDto>? FutureInstallments { get; set; }
+        public List<InstallmentDetailsDto>? OtherAmountReceivedInstallments { get; set; }
+
+        public List<InstallmentScheduleDto>? InstallmentSchedules { get; set; }
+        public List<InstallmentScheduleDto>? InstallmentNotCompleted { get; set; }
+
+        public List<InstallmentCalculationDto>? InstallmentCalculations { get; set; }
+
+        public InstallmentCalculationSummaryResponse? CalculationSummaryResponses { get; set; }
+
+        // Property Details
+        public string PlotStatus { get; set; } = string.Empty;
+        public string? DistrictName { get; set; }
+        public string? MandiName { get; set; }
+
+        // Penalty Details
+        public DateTime? PenaltyOrderDate { get; set; }
+        public int PenaltyRateInorder { get; set; }
     }
 }
