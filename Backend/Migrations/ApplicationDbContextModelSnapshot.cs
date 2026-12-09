@@ -1586,6 +1586,52 @@ namespace Backend.Migrations
                     b.ToTable("TransferDetails");
                 });
 
+            modelBuilder.Entity("Backend.Models.Entities.TransferPropertySlot", b =>
+                {
+                    b.Property<int>("SlotId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SlotId"));
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ModifiedBy")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("ModifiedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PropertyCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PropertyId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("SlotDate")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly>("SlotTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("SlotToken")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TransferID")
+                        .HasColumnType("int");
+
+                    b.HasKey("SlotId");
+
+                    b.ToTable("TransferPropertySlot");
+                });
+
             modelBuilder.Entity("Backend.Models.Entities.TransferType", b =>
                 {
                     b.Property<int?>("ID")

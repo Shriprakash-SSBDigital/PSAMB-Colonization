@@ -12,5 +12,6 @@ namespace Backend.Services.Interfaces
 
         Task<ApiResponse<bool>> VerifyByClerkForTransferProperty(ClerkVerificationDto dto);
         Task<ApiResponse<List<UserDocumentDto>>> GetDocumentsByApplicantIdAsync(string applicantId, int? documentCategoryId);
+        Task<ApiResponse<TransferPropertySlotDto>> TransferSlotAsync(TransferPropertySlotDto dto);
     }
 }

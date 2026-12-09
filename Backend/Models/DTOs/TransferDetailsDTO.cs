@@ -97,4 +97,29 @@ namespace Backend.Models.DTOs
         public string? CreatedBy { get; set; }
     }
 
+    public class TransferPropertySlotDto
+    {
+        public int SlotId { get; set; }
+
+        public int PropertyId { get; set; }
+
+        public string? PropertyCode { get; set; }
+
+        public int TransferID { get; set; }
+
+        public string? SlotToken { get; set; }
+
+        public string DisplayToken { get; set; } = null!;
+
+        public DateOnly SlotDate { get; set; }
+
+        public TimeOnly SlotTime { get; set; }
+
+        public bool? IsActive { get; set; } = true;
+        public string? CreatedBy { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public string? ModifiedBy { get; set; }
+        public DateTime ModifiedDate { get; set; }
+    }
+   
 }
