@@ -128,6 +128,8 @@
           <a
             href="javascript:void(0)"
             class="allottee-link fw-semibold"
+            data-bs-toggle="modal"
+            data-bs-target="#plotDetailModal"
             (click)="viewAllotteeDetails(a)">
             {{ a.allotteeCode }}
           </a>
@@ -149,12 +151,12 @@
             (click)="generateNDC(a)">
             NDC
           </button>
-          <button
+          <!-- <button
             type="button"
             class="btn btn-sm btn-outline-success"
             (click)="generateNDC(a)" aria-label="Trasfer History">
             <i class="fas fa-clock"></i>
-          </button>
+          </button> -->
         </td>
       </tr>
 
@@ -173,4 +175,36 @@
     <mat-paginator [length]="totalRecords" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50, 100,500,1000]"
         [pageIndex]="pageIndex" [disabled]="isLoading" showFirstLastButtons (page)="onPageChange($event)">
     </mat-paginator>
+</div>
+
+<!-- modal opens on the allotee code -->
+
+<div class="modal fade" id="plotDetailModal" tabindex="-1" aria-labelledby="plotDetailModalLabel" aria-hidden="true"
+    #plotDetailModal (hidden.bs.modal)="onModalClose()">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-3 shadow-lg">
+
+            <!-- Modal Header -->
+            <div class="modal-header bg-success text-white position-relative">
+                <div class="w-100 text-center">
+                    <h5 class="modal-title fw-bold mb-0" id="plotDetailModalLabel">
+                       Details of {{ selectedAllotteeCode }}
+                    </h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white position-absolute end-0 me-3" data-bs-dismiss="modal"
+                    aria-label="Close" (click)="onModalClose()"></button>
+            </div>
+
+            <!-- here below we load the  property balance calculate component -->
+            <div class="modal-body p-3 p-lg-4">
+                @if (isPlotDetailModalOpen) {
+            <app-property-balance-calculate
+                    class="d-block"
+                [reusedComponent]="'mandiwiseplotbalance'"
+                [allotteeCode]="selectedAllotteeCode">
+            </app-property-balance-calculate>
+                }
+            </div>
+        </div>
+    </div>
 </div>

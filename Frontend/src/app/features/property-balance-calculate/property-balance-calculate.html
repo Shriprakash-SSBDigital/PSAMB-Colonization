@@ -1,3 +1,4 @@
+@if (reusedComponent !== 'mandiwiseplotbalance') {
 <section class="card register-section-card border-0 rounded-4 shadow-sm mb-4">
   <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4 d-print-none">
     <h2 class="h5 fw-semibold mb-0">Property Details</h2>
@@ -172,6 +173,7 @@
     </form>
   </div>
 </section>
+}
 
 <section class="card border-0 rounded-4 shadow-sm mb-4" *ngIf="showResults && balanceData">
     <div class="card-header bg-success d-flex justify-content-between align-items-center rounded-top-3">

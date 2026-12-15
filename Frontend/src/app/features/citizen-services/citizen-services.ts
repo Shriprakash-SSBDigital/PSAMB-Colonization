@@ -77,13 +77,58 @@ export class CitizenServices implements OnInit {
     },
     {
       srNo: 7,
-      serviceName: 'Change of Ownership (Gift Deed)',
+      serviceName: 'Change Of Ownership (By Family Settlement)',
       onlineCharges: ['Booth - 1800', 'Shop - 3600'],
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
       applyLink: '/eservices'
-    }
+    },
+    {
+      srNo: 8,
+      serviceName: 'Transfer of Allotment before Conveyance Deed',
+      onlineCharges: ['Booth - 1800', 'Shop - 3600'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 9,
+      serviceName: 'Change Of Ownership (Death Case Registered Will)',
+      onlineCharges: ['150'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 10,
+      serviceName: 'Change Of Ownership (Death Case UnRegistered Will)',
+      onlineCharges: ['150'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 11,
+      serviceName: 'Change Of Ownership (Death Case Without Will)',
+      onlineCharges: ['150'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 12,
+      serviceName: 'Property Site Map / Approved Drawing',
+      onlineCharges: ['3540'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
   ];
  
   constructor(private readonly router: Router) { }

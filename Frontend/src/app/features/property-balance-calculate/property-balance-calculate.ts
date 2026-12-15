@@ -1,6 +1,6 @@
 import { CommonModule, registerLocaleData } from '@angular/common';
 import localeEnIn from '@angular/common/locales/en-IN';
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, Input, OnChanges, OnDestroy, OnInit, SimpleChanges } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ToastrService } from 'ngx-toastr';
 import { Common } from '../../core/service/CommonService/common';
@@ -20,7 +20,10 @@ import { Subject, takeUntil, finalize } from 'rxjs';
   templateUrl: './property-balance-calculate.html',
   styleUrl: './property-balance-calculate.scss',
 })
-export class PropertyBalanceCalculate implements OnInit, OnDestroy {
+export class PropertyBalanceCalculate implements OnInit, OnChanges, OnDestroy {
+
+  @Input() reusedComponent: string | null = null;
+  @Input() allotteeCode: string | null = null;
 
   balanceForm!: FormGroup;
   private readonly destroy$ = new Subject<void>();
@@ -61,6 +64,18 @@ export class PropertyBalanceCalculate implements OnInit, OnDestroy {
     this.buildForm();
     this.initUserRoleAndAllotteeCodes();
     this.loadMasterData();
+
+    const allotteeCode = this.allotteeCode?.trim();
+    if (allotteeCode) {
+      this.searchPropertyByAllotteeCode(allotteeCode);
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const allotteeCode = changes['allotteeCode']?.currentValue;
+    if (this.balanceForm && typeof allotteeCode === 'string' && allotteeCode.trim()) {
+      this.searchPropertyByAllotteeCode(allotteeCode);
+    }
   }
 
   ngOnDestroy(): void {

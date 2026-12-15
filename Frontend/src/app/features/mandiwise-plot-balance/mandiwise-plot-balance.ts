@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, NgZone } from '@angular/core';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { Propertybidderregn } from '../../core/service/Property-Bidder-RegnService/propertybidderregn';
 import { CommonModule } from '@angular/common';
+import {PropertyBalanceCalculate} from '../../features/property-balance-calculate/property-balance-calculate';
 
 interface MandiwiseBalance {
   allotteeCode: string;
@@ -18,7 +19,7 @@ interface MandiwiseBalance {
 @Component({
   selector: 'app-mandiwise-plot-balance',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MatPaginatorModule],
+  imports: [CommonModule, ReactiveFormsModule, MatPaginatorModule, PropertyBalanceCalculate],
   templateUrl: './mandiwise-plot-balance.html',
   styleUrl: './mandiwise-plot-balance.scss',
 })
@@ -38,6 +39,8 @@ export class MandiwisePlotBalance {
   pageSize = 10;
 
   mandiwiseBalanceList: MandiwiseBalance[] = [];
+  selectedAllotteeCode: string | null = null;
+  isPlotDetailModalOpen = false;
 
 
   constructor(
@@ -272,10 +275,16 @@ export class MandiwisePlotBalance {
   }
 
   viewAllotteeDetails(allottee: MandiwiseBalance): void {
-  console.log('Selected Allottee:', allottee);
+    this.selectedAllotteeCode = allottee.allotteeCode;
+    this.isPlotDetailModalOpen = true;
 }
 
   generateNDC(allottee: MandiwiseBalance): void {
   console.log('Generate NDC for:', allottee.allotteeCode);
+}
+
+ onModalClose(): void {
+    this.selectedAllotteeCode = null;
+    this.isPlotDetailModalOpen = false;
 }
 }
