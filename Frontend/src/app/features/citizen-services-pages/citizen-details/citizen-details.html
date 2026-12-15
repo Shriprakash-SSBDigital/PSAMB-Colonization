@@ -1,1 +1,93 @@
-<p>citizen-details works!</p>
+   <div class="card border-0 shadow-sm rounded-3 mb-3">
+     <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4 d-print-none">
+       <h2 class="h5 fw-semibold mb-0">Allotee Details</h2>
+     </div>
+     <div class="row g-2 bg-light rounded-3 p-3 m-0 border-top-0">
+     <div class="col-md-6">
+       <p class="mb-2">
+         <span class="fw-semibold">Allottee Code :</span>
+         {{ allotteeDetails.allotteeCode || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Allottee Name :</span>
+         {{ allotteeDetails.nameOfAllottee || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Allottee's Father/Husband Name :</span>
+         {{ allotteeDetails.fatherOrHusbandName || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Mobile No :</span>
+         {{ allotteeDetails.mobileNo || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Email :</span>
+         {{ allotteeDetails.email || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Auction Date :</span>
+         {{ allotteeDetails.auctionDate || '-' }}
+       </p>
+       <p class="mb-0">
+         <span class="fw-semibold">Allotment Date :</span>
+         {{ allotteeDetails.allotmentDate || '-' }}
+       </p>
+     </div>
+     <div class="col-md-6">
+       <p class="mb-2">
+         <span class="fw-semibold">Allotment Amount(Rs.) :</span>
+         {{ allotteeDetails.finalBidPrice || 0 }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Mandi Name :</span>
+         {{ allotteeDetails.mandiName || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Plot Type :</span>
+         {{ allotteeDetails.plotType || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Plot Number :</span>
+         {{ allotteeDetails.plotNumber || '-' }}
+       </p>
+       <p class="mb-2">
+         <span class="fw-semibold">Size of Plot :</span>
+         {{ allotteeDetails.sizeOfPlot || '-' }}
+       </p>
+       <p class="mb-0">
+         <span class="fw-semibold">Address :</span>
+         {{ allotteeDetails.address || '-' }}
+       </p>
+     </div>
+  </div>
+   </div>
+  <div class="card border-0 shadow-sm rounded-3 mb-3">
+     <div class="card-header bg-success border-bottom py-3 px-3 px-lg-4">
+       <h2 class="h6 fw-semibold text-white mb-0">Fee Structure</h2>
+     </div>
+     <div class="table-responsive">
+       <table class="table table-borderless align-middle mb-0">
+         <tbody>
+           <tr>
+             <td class="px-3 px-lg-4 py-3">
+               <p class="fw-semibold text-dark mb-1">Service Charge <span class="text-danger">*</span></p>
+               <p class="small text-secondary mb-0">{{ serviceCharge }}</p>
+             </td>
+             <td class="px-3 px-lg-4 py-3">
+               <p class="fw-semibold text-dark mb-1">GST <span class="text-danger">*</span></p>
+               <p class="small text-secondary mb-0">{{ gstPercentage }}</p>
+             </td>
+             <td class="px-3 px-lg-4 py-3">
+               <p class="fw-semibold text-dark mb-1">GST Charge <span class="text-danger">*</span></p>
+               <p class="small text-secondary mb-0">{{ gstCharge }}</p>
+             </td>
+             <td class="px-3 px-lg-4 py-3">
+               <p class="fw-semibold text-dark mb-1">Total Payable Amount <span class="text-danger">*</span></p>
+               <p class="small text-secondary mb-0">{{ totalPayableAmount }}</p>
+             </td>
+           </tr>
+         </tbody>
+       </table>
+     </div>
+  </div>
+

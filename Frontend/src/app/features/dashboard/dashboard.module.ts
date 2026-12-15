@@ -195,6 +195,14 @@ import { RoleGuard } from '../../core/guards/role-guard';
             loadComponent: () =>
               import('../mandiwise-plot-balance/mandiwise-plot-balance')
                 .then((m) => m.MandiwisePlotBalance),
+          },
+          {
+            path: 'eservices',
+            canActivate: [RoleGuard],
+            data: { roles: ['User'] },
+            loadComponent: () =>
+              import('../citizen-services-pages/citizen-services-layout/citizen-services-layout')
+                .then((m) => m.CitizenServicesLayout),
           }
         ]
       }

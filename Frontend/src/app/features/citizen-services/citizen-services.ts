@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 export interface CitizenService {
   srNo: number;
   serviceName: string;
@@ -36,7 +37,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/permission-to-sell'
+      applyLink: '/eservices'
     },
     {
       srNo: 3,
@@ -45,7 +46,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/no-due-certificate'
+      applyLink: '/eservices'
     },
     {
       srNo: 4,
@@ -54,7 +55,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/loan-mortgage-permission'
+      applyLink: '/eservices'
     },
     {
       srNo: 5,
@@ -63,7 +64,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/lien-removal'
+      applyLink: '/eservices'
     },
     {
       srNo: 6,
@@ -72,7 +73,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/change-ownership-sale-deed'
+      applyLink: '/eservices'
     },
     {
       srNo: 7,
@@ -81,11 +82,11 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/change-ownership-gift-deed'
+      applyLink: '/eservices'
     }
   ];
  
-  constructor() { }
+  constructor(private readonly router: Router) { }
  
   ngOnInit(): void {
   }
@@ -94,8 +95,9 @@ export class CitizenServices implements OnInit {
     if (!service.applyLink) {
       return;
     }
-    // this.router.navigate([service.applyLink]);
-    // console.log('Apply Now clicked for:', service.serviceName);
+    this.router.navigate([service.applyLink], {
+      queryParams: { header: service.serviceName }
+    });
   }
 
   onPayNow(service: CitizenService): void {
