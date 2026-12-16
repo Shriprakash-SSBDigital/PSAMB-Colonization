@@ -96,6 +96,7 @@ export class MainLayout {
       '/transfer-property',
       '/transfer-property-verification',
       '/transfer-application-status',
+      '/mandiwise-plot-balance',
     ];
     return dashboardRoutes.some(
       (route) =>

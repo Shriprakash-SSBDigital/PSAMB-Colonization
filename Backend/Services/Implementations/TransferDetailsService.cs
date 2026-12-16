@@ -5,6 +5,7 @@ using Backend.Models.DTOs;
 using Backend.Models.Entities;
 using Backend.Services.Interfaces;
 using iText.Commons.Internal.Runtime;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
@@ -90,6 +91,34 @@ namespace Backend.Services.Implementations
 
                 _context.TransferDetails.Add(transfer);
                 await _context.SaveChangesAsync();
+                if (!string.IsNullOrEmpty(dto.CreatedBy))
+                {
+                    var applicantId = dto.CreatedBy;
+                    IQueryable<UserDocument>? docsQuery = null;
+
+                    if (!string.IsNullOrWhiteSpace(dto.SessionId))
+                    {
+                        docsQuery = _context.UserDocuments.Where(d => d.TempSessionId == dto.SessionId && d.IsTransferDocument==true && d.CreatedBy == null);
+                    }
+                    else if (dto.DocumentIds != null && dto.DocumentIds.Any())
+                    {
+                        docsQuery = _context.UserDocuments.Where(d => dto.DocumentIds.Contains(d.UserDocumentId) && d.IsTransferDocument == true && d.CreatedBy == null);
+                    }
+
+                    if (docsQuery != null)
+                    {
+                        var docsToLink = await docsQuery.ToListAsync();
+                        foreach (var doc in docsToLink)
+                        {
+                            doc.CreatedBy = applicantId;
+                            doc.TransferID = transfer.ID;
+                        }
+                        if (docsToLink.Any())
+                        {
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                }
 
 
                 return ApiResponse<TransferDetailsDTO>.Ok(dto, "Transfer submitted successfully.");
@@ -144,11 +173,14 @@ namespace Backend.Services.Implementations
                         Id = reader["Id"] == DBNull.Value
                             ? 0 : Convert.ToInt32(reader["Id"]),
 
-                        //PropertyId = reader["PropertyID"] == DBNull.Value
-                        //    ? null : Convert.ToInt32(reader["PropertyID"]),
+                        ApplicantId = reader["ApplicantId"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["ApplicantId"]),
 
-                        //PropertyCode = reader["AllotteeCode"] == DBNull.Value
-                        //    ? null : reader["AllotteeCode"].ToString(),
+                        PropertyId = reader["PropertyID"] == DBNull.Value
+                            ? null : Convert.ToInt32(reader["PropertyID"]),
+
+                        PropertyCode = reader["PropertyCode"] == DBNull.Value
+                         ? null : reader["PropertyCode"].ToString(),
 
                         MandiId = reader["MandiId"] == DBNull.Value
                             ? 0 : Convert.ToInt32(reader["MandiId"]),
@@ -336,6 +368,7 @@ namespace Backend.Services.Implementations
                         record.Status = 7;
                         record.Remarks = dto.Remarks;
                     }
+
                     else
                     {
                         return ApiResponse<bool>.Fail("Invalid decision");
@@ -353,6 +386,11 @@ namespace Backend.Services.Implementations
                     else if (dto.Decision == "sendback")
                     {
                         record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else if (dto.Decision == "reject")
+                    {
+                        record.Status = 8;
                         record.Remarks = dto.Remarks;
                     }
                     else
@@ -384,6 +422,224 @@ namespace Backend.Services.Implementations
                     }
                 }
                 return ApiResponse<bool>.Fail(message);
+            }
+        }
+
+        public async Task<ApiResponse<List<UserDocumentDto>>>GetDocumentsByApplicantIdAsync(string applicantId, int? documentCategoryId)
+        {
+            try
+            {
+                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId &&x.IsActive == true &&  x.IsDeleted == false);
+
+                if (documentCategoryId.HasValue)
+                {
+                    query = query.Where(x =>x.DocumentCategoryId == documentCategoryId.Value);
+                }
+
+                var documents = await query.OrderByDescending(x => x.CreatedDate)
+                    .Select(x => new UserDocumentDto
+                    {
+                        UserDocumentId = x.UserDocumentId,
+                        ApplicantId = x.ApplicantId,
+                        DocumentCategoryId = x.DocumentCategoryId,
+                        DocumentTypeId = x.DocumentTypeId,
+                        DocumentNumber = x.DocumentNumber,
+                        OriginalFileName = x.OriginalFileName,
+                        StoredFileName = x.StoredFileName,
+                        FileExtension = x.FileExtension,
+                        FileSize = x.FileSize,
+                        RelativePath = x.RelativePath,
+                        FolderPath = x.FolderPath,
+                        ContentType = x.ContentType
+                    })
+                    .ToListAsync();
+
+                return ApiResponse<List<UserDocumentDto>>.Ok(  documents,  "Documents fetched successfully.");
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<List<UserDocumentDto>>.Fail(
+                    "Error fetching documents: " + ex.Message);
+            }
+        }
+
+        public async Task<ApiResponse<TransferPropertySlotDto>> TransferSlotAsync(TransferPropertySlotDto dto)
+        {
+            try
+            {
+                var transferExists = await _context.TransferDetails.AnyAsync(x => x.ID == dto.TransferID);
+
+                if (!transferExists)
+                {
+                    return ApiResponse<TransferPropertySlotDto>.Fail(
+                        "Transfer details not found for this property.");
+                }
+                var slot = new TransferPropertySlot();
+
+                // UPDATE
+                if (dto.SlotId > 0)
+                {
+                    slot = await _context.TransferPropertySlot .FirstOrDefaultAsync(x => x.SlotId == dto.SlotId);
+
+                    if (slot == null)
+                    {
+                        return ApiResponse<TransferPropertySlotDto>.Fail(
+                            "Transfer slot not found.");
+                    }
+
+                    slot.PropertyId = dto.PropertyId;
+                    slot.PropertyCode = dto.PropertyCode;
+                    slot.TransferID = dto.TransferID;
+                    slot.SlotDate = dto.SlotDate;
+                    slot.SlotTime = dto.SlotTime;
+                    slot.ModifiedBy = dto.ModifiedBy;
+                    slot.ModifiedDate = DateTime.UtcNow;
+                }
+                // INSERT
+                else
+                {
+                    int year = DateTime.Now.Year;
+
+                    string? lastToken = await _context.TransferPropertySlot
+                        .OrderByDescending(x => x.SlotToken)
+                        .Select(x => x.SlotToken)
+                        .FirstOrDefaultAsync();
+
+                    int nextNumber = 1;
+
+                    if (!string.IsNullOrEmpty(lastToken) && lastToken.StartsWith(year + "-"))
+                    {
+                        nextNumber = Convert.ToInt32(lastToken.Split('-')[1]) + 1;
+                    }
+
+                    string token = $"{year}-{nextNumber}";
+                    slot = new TransferPropertySlot
+                    {
+                        PropertyId = dto.PropertyId,
+                        PropertyCode = dto.PropertyCode,
+                        TransferID = dto.TransferID,
+                        SlotToken = token,
+                        SlotDate = dto.SlotDate,
+                        SlotTime = dto.SlotTime,
+                        IsActive = true,
+                        CreatedBy = dto.CreatedBy,
+                        CreatedDate = DateTime.UtcNow
+                    };
+
+                    _context.TransferPropertySlot.Add(slot);
+                }
+
+                await _context.SaveChangesAsync();
+
+                dto.SlotId = slot.SlotId;
+                dto.SlotToken = slot.SlotToken;
+
+                return ApiResponse<TransferPropertySlotDto>.Ok(
+                    dto, dto.SlotId > 0
+                        ? "Transfer slot updated successfully.": "Transfer slot saved successfully."
+                );
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<TransferPropertySlotDto>.Fail(
+                    "Error saving transfer slot: " + ex.Message);
+            }
+        }
+
+
+
+        public async Task<ApiResponse<bool>> VerifyByClerkForTransferProperty1(ClerkVerificationDto dto)
+        {
+            try
+            {
+                var record = await _context.TransferDetails.FirstOrDefaultAsync(x => x.ID == dto.Id);
+
+                if (record == null)
+                    return ApiResponse<bool>.Fail("Record not found");
+
+                if (string.IsNullOrWhiteSpace(dto.Decision))
+                    return ApiResponse<bool>.Fail("Decision is required");
+
+                string role = string.IsNullOrWhiteSpace(dto.Role) ? "Clerk" : dto.Role.Trim();
+
+                string decision = dto.Decision.Trim().ToLowerInvariant();
+
+                if ((decision == "sendback" || decision == "reject") && string.IsNullOrWhiteSpace(dto.Remarks))
+                {
+                    return ApiResponse<bool>.Fail("Remarks required");
+                }
+
+                if (role.Equals("Clerk", StringComparison.OrdinalIgnoreCase))
+                {
+                    bool isNewApplication = record.Status == 1;
+
+                    bool isSentBackBySuperintendent = false;
+
+                    if (record.Status == 7 &&
+                        !string.IsNullOrWhiteSpace(record.ModifiedBy))
+                    {
+                           var lastActionRole = await (from ur in _context.Set<IdentityUserRole<string>>()
+                                            join r in _context.Set<IdentityRole>()
+                                                on ur.RoleId equals r.Id
+                                            where ur.UserId == record.ModifiedBy
+                                            select r.Name
+                                        ).FirstOrDefaultAsync();
+                    }
+
+                    if (!isNewApplication && !isSentBackBySuperintendent)
+                    {
+                        return ApiResponse<bool>.Fail(
+                            "Application is not pending for Clerk verification");
+                    }
+
+                    if (decision == "approve")
+                    {
+                        record.Status = 2;
+                        record.Remarks = null;
+                    }
+                    else if (decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+
+                else if (role.Equals("Senior Assistant", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (decision == "approve")
+                    {
+                        record.Status = 3;
+                        record.Remarks = null;
+                    }
+                    else if (decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+                else
+                {
+                    return ApiResponse<bool>.Fail("Invalid role for verification");
+                }
+
+                record.ModifiedBy = dto.ModifiedBy;
+                record.ModifiedDate = DateTime.Now;
+
+                await _context.SaveChangesAsync();
+
+                return ApiResponse<bool>.Ok(true, "Action completed successfully");
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<bool>.Fail(ex.Message);
             }
         }
 

@@ -104,6 +104,7 @@ export interface PropertyBalanceSummary {
 
 export interface PropertyBalanceResponse {
   propertyInfo: PropertyInfo;
+  penaltyOrderDate?: string;
   initialDeposits: ReceiptDetail[];
   dueInstallments: InstallmentDetail[];
   installmentReceipts: InstallmentReceipt[];

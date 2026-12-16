@@ -187,6 +187,14 @@ import { RoleGuard } from '../../core/guards/role-guard';
             loadComponent: () =>
               import('../transfer-application-status/transfer-application-status')
                 .then((m) => m.TransferApplicationStatus),
+          },
+          {
+            path: 'mandiwise-plot-balance',
+            canActivate: [RoleGuard],
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            loadComponent: () =>
+              import('../mandiwise-plot-balance/mandiwise-plot-balance')
+                .then((m) => m.MandiwisePlotBalance),
           }
         ]
       }

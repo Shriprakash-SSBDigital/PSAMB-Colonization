@@ -94,18 +94,18 @@ namespace Backend.Services.Implementations
 
                         await _context.SaveChangesAsync();
 
-                        if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
+                        if (!string.IsNullOrEmpty(dto.CreatedBy))
                         {
-                            var applicantId = dto.ApplicantId.Value;
+                            var applicantId = dto.CreatedBy;
                             IQueryable<UserDocument>? docsQuery = null;
 
                             if (!string.IsNullOrWhiteSpace(dto.SessionId))
                             {
-                                docsQuery = _context.UserDocuments.Where(d => d.TempSessionId == dto.SessionId && d.ApplicantId == null);
+                                docsQuery = _context.UserDocuments.Where(d => d.TempSessionId == dto.SessionId && d.CreatedBy==null);
                             }
                             else if (dto.DocumentIds != null && dto.DocumentIds.Any())
                             {
-                                docsQuery = _context.UserDocuments.Where(d => dto.DocumentIds.Contains(d.UserDocumentId) && d.ApplicantId == null);
+                                docsQuery = _context.UserDocuments.Where(d => dto.DocumentIds.Contains(d.UserDocumentId) && d.CreatedBy == null);
                             }
 
                             if (docsQuery != null)
@@ -113,7 +113,7 @@ namespace Backend.Services.Implementations
                                 var docsToLink = await docsQuery.ToListAsync();
                                 foreach (var doc in docsToLink)
                                 {
-                                    doc.ApplicantId = applicantId;
+                                    doc.CreatedBy = applicantId;
                                 }
                                 if (docsToLink.Any())
                                 {
@@ -170,18 +170,18 @@ namespace Backend.Services.Implementations
                 _context.UserPropertyRegistration.Add(entity);
                 await _context.SaveChangesAsync();
 
-                if (dto.ApplicantId.HasValue && dto.ApplicantId.Value > 0)
+                if (!string.IsNullOrEmpty(dto.CreatedBy))
                 {
-                    var applicantId = dto.ApplicantId.Value;
+                    var applicantId = dto.CreatedBy;
                     IQueryable<UserDocument>? docsQuery = null;
 
                     if (!string.IsNullOrWhiteSpace(dto.SessionId))
                     {
-                        docsQuery = _context.UserDocuments.Where(d => d.TempSessionId == dto.SessionId && d.ApplicantId == null);
+                        docsQuery = _context.UserDocuments.Where(d => d.TempSessionId == dto.SessionId && d.CreatedBy == null);
                     }
                     else if (dto.DocumentIds != null && dto.DocumentIds.Any())
                     {
-                        docsQuery = _context.UserDocuments.Where(d => dto.DocumentIds.Contains(d.UserDocumentId) && d.ApplicantId == null);
+                        docsQuery = _context.UserDocuments.Where(d => dto.DocumentIds.Contains(d.UserDocumentId) && d.CreatedBy == null);
                     }
 
                     if (docsQuery != null)
@@ -189,7 +189,7 @@ namespace Backend.Services.Implementations
                         var docsToLink = await docsQuery.ToListAsync();
                         foreach (var doc in docsToLink)
                         {
-                            doc.ApplicantId = applicantId;
+                            doc.CreatedBy = applicantId;
                         }
                         if (docsToLink.Any())
                         {
