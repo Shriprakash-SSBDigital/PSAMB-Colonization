@@ -322,6 +322,13 @@ namespace Backend.Models.Dtos
 
 
     // mandi wise property dto for noc page
+
+    public class PropertyNocDetailsResponseDto
+    {
+        public List<PropertyNocListDto> Properties { get; set; } = new();
+
+        public decimal GrandTotalPendingAmountwithPenalInterest { get; set; }
+    }
     public class PropertyNocDetailsDto
     {
         public int Id { get; set; }
@@ -364,5 +371,16 @@ namespace Backend.Models.Dtos
         // Penalty Details
         public DateTime? PenaltyOrderDate { get; set; }
         public int PenaltyRateInorder { get; set; }
+    }
+
+    public class PropertyNocListDto
+    {
+        public int PropertyId { get; set; }
+        public string? PropertyCode { get; set; }
+        public string? AllotteeName { get; set; }
+        public decimal TotalDuePending { get; set; }
+        public decimal Penality { get; set; }
+        public decimal PenalInterest { get; set; }
+        public decimal Balance { get; set; }
     }
 }

@@ -3652,7 +3652,7 @@ namespace Backend.Services.Implementations
 
 
 
-        public async Task<List<PropertyNocDetailsDto>> GetPropertyDetailsByMandiForNocDetails(int mandiId,int pageNumber,int pageSize)
+        public async Task<PropertyNocDetailsResponseDto> GetPropertyDetailsByMandiForNocDetails(int districtId, int branchId, int mandiId)
         {
             var connection = (SqlConnection)_context.Database.GetDbConnection();
 
@@ -3662,9 +3662,11 @@ namespace Backend.Services.Implementations
 
             command.CommandType = CommandType.StoredProcedure;
 
+            command.Parameters.AddWithValue("@DistrictId", districtId);
+            command.Parameters.AddWithValue("@BranchId", branchId);
             command.Parameters.AddWithValue("@MandiId", mandiId);
-            command.Parameters.AddWithValue("@PageNumber",pageNumber);
-            command.Parameters.AddWithValue("@PageSize",pageSize);
+            //command.Parameters.AddWithValue("@PageNumber",pageNumber);
+            //command.Parameters.AddWithValue("@PageSize",pageSize);
 
             using var adapter = new SqlDataAdapter(command);
 
@@ -3687,7 +3689,41 @@ namespace Backend.Services.Implementations
                 }
             }
 
-            return response;
+            // Prepare list response
+            var returnresponseDto = response.Select(x => new PropertyNocListDto
+            {
+                PropertyId = x.Id,
+                PropertyCode = x.PropertyCode,
+
+                AllotteeName = x.BidderName,
+                TotalDuePending = x.CalculationSummaryResponses?
+                    .TotalPendingAmountInstallmentandPenality ?? 0m,
+
+                Penality = x.CalculationSummaryResponses?
+                    .TotalPenalityAmount ?? 0m,
+
+                PenalInterest = x.CalculationSummaryResponses?
+                    .TotalcalculatePenalInterest ?? 0m,
+
+                Balance = (x.CalculationSummaryResponses?
+                    .TotalPendingAmountInstallmentandPenality ?? 0m)
+                    + (x.CalculationSummaryResponses?
+                    .TotalPendingAmountwithPenalInterest ?? 0m)
+
+            }).ToList();
+            // Total of all properties
+            decimal GrandTotalPendingAmountwithPenalInterest = Math.Round(
+                response.Sum(x => x.CalculationSummaryResponses?.TotalPendingAmountwithPenalInterest ?? 0m), 2
+            );
+
+            // return response;
+            var returnresponse= new PropertyNocDetailsResponseDto
+            {
+                Properties = returnresponseDto,
+                GrandTotalPendingAmountwithPenalInterest = GrandTotalPendingAmountwithPenalInterest
+            };
+
+            return returnresponse;
         }
 
 
