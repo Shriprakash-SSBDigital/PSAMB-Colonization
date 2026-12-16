@@ -109,7 +109,7 @@ namespace Backend.Models.DTOs
 
         public string? SlotToken { get; set; }
 
-        public string DisplayToken { get; set; } = null!;
+        //public string? DisplayToken { get; set; } = null!;
 
         public DateOnly SlotDate { get; set; }
 
