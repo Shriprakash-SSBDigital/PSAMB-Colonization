@@ -304,11 +304,11 @@ namespace Backend.Controllers
 
         [AllowAnonymous]
         [HttpGet("GetPropertyDetailsByMandiForNocDetails")]
-        public async Task<IActionResult> GetPropertyDetailsByMandiForNocDetails(int mandiId, int pageNumber = 1,int pageSize = 10)
+        public async Task<IActionResult> GetPropertyDetailsByMandiForNocDetails(int districtId, int branchId, int mandiId)
         {
             try
             {
-                var response = await _service.GetPropertyDetailsByMandiForNocDetails(mandiId, pageNumber, pageSize);
+                var response = await _service.GetPropertyDetailsByMandiForNocDetails(districtId, branchId,mandiId);
 
                 return Ok(response);
             }
@@ -316,8 +316,8 @@ namespace Backend.Controllers
             {
                 return StatusCode(
                     StatusCodes.Status500InternalServerError,
-                    ApiResponse<List<PlotSizeDto>>.Fail(
-                        $"Error while fetching plot size: {ex.Message}"));
+                    ApiResponse<List<PropertyNocDetailsResponseDto>>.Fail(
+                        $"Error while fetching : {ex.Message}"));
             }
         }
 

@@ -48,6 +48,7 @@ namespace Backend.Models.DTOs
         public int DocumentCategoryId { get; set; }
         public int DocumentTypeId { get; set; }
         public string? DocumentNumber { get; set; }
+        public bool IsTransferDocument { get; set; } = false;
 
         public string SessionId { get; set; } = string.Empty;
     }
@@ -79,5 +80,11 @@ namespace Backend.Models.DTOs
         public string? CreatedBy { get; set; }
 
         public ApplicationUser? Applicant { get; set; }
+
+        public bool IsTransferDocument { get; set; } = false;
+        public int? TransferID { get; set; }
+
+
+
     }
 }

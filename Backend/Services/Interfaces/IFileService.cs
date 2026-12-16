@@ -9,7 +9,7 @@ namespace Backend.Services.Interfaces
             int documentCategoryId,
             int documentTypeId,
             string? documentNumber,
-            string sessionId);
+            string sessionId, bool IsTransferDocument);
 
         Task LinkDocumentsToApplicantAsync(int applicantId, string sessionId, int?[] documentIds);
         Task DeleteAsync(int fileId, string userId);
