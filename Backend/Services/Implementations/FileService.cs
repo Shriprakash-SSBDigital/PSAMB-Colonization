@@ -41,7 +41,8 @@ namespace Backend.Services.Implementations
             int documentCategoryId,
             int documentTypeId,
             string? documentNumber,
-            string sessionId)
+            string sessionId,
+           bool IsTransferDocument)
         {
             if (file == null || file.Length == 0)
                 throw new ArgumentException("Please select a file.");
@@ -117,7 +118,8 @@ namespace Backend.Services.Implementations
                 ContentType = file.ContentType,
                 CreatedDate = DateTime.UtcNow,
                 IsActive = true,
-                IsDeleted = false
+                IsDeleted = false,
+                IsTransferDocument= IsTransferDocument
             };
 
             _context.UserDocuments.Add(document);

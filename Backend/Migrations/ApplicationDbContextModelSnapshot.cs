@@ -67,6 +67,9 @@ namespace Backend.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsTransferDocument")
+                        .HasColumnType("bit");
+
                     b.Property<string>("OriginalFileName")
                         .HasColumnType("nvarchar(max)");
 
@@ -80,6 +83,9 @@ namespace Backend.Migrations
 
                     b.Property<string>("TempSessionId")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("TransferID")
+                        .HasColumnType("int");
 
                     b.HasKey("UserDocumentId");
 

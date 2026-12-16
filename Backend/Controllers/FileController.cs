@@ -36,7 +36,8 @@ namespace Backend.Controllers
                     request.DocumentCategoryId,
                     request.DocumentTypeId,
                     request.DocumentNumber,
-                    request.SessionId);
+                    request.SessionId,
+                    request.IsTransferDocument);
 
                 return Ok(ApiResponse<FileUploadResponse>.Ok(result, "File uploaded successfully"));
             }
