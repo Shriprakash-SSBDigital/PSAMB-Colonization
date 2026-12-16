@@ -98,10 +98,10 @@
             <tr>
               <th scope="col" class="text-nowrap px-3 py-3">Allottee Code</th>
               <th scope="col" class="px-3 py-3">Allottee Name</th>
-              <th scope="col" class="text-end text-nowrap px-3 py-3">
+              <!-- <th scope="col" class="text-end text-nowrap px-3 py-3">
                 Allotment Amount
               </th>
-              <th scope="col" class="text-nowrap px-3 py-3">Allotment Date</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Allotment Date</th> -->
               <th scope="col" class="text-nowrap px-3 py-3">Total Due Pending</th>
               <th scope="col" class="text-nowrap px-3 py-3">Penality</th>
               <th scope="col" class="text-nowrap px-3 py-3">Penal Interest</th>
@@ -136,8 +136,8 @@
         </td>
 
         <td class="text-center">{{ a.allotteeName }}</td>
-        <td class="text-center">{{ a.allotmentAmount ?? '—' }}</td>
-        <td class="text-center">{{ a.allotmentDate | date:'yyyy-MM-dd' }}</td>
+        <!-- <td class="text-center">{{ a.allotmentAmount ?? '—' }}</td> -->
+        <!-- <td class="text-center">{{ a.allotmentDate | date:'yyyy-MM-dd' }}</td> -->
         <td class="text-center">{{ a.totalDuePending }}</td>
         <td class="text-center">{{ a.penality }}</td>
         <td class="text-center">{{ a.penalInterest }}</td>

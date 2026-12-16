@@ -141,7 +141,10 @@ export class CitizenServices implements OnInit {
       return;
     }
     this.router.navigate([service.applyLink], {
-      queryParams: { header: service.serviceName }
+      queryParams: {
+        serviceId: service.srNo,
+        header: service.serviceName,
+      },
     });
   }
 
