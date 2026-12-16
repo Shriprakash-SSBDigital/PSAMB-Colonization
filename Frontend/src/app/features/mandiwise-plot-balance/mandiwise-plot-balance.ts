@@ -24,7 +24,7 @@ interface MandiwiseBalance {
   styleUrl: './mandiwise-plot-balance.scss',
 })
 export class MandiwisePlotBalance {
-  private readonly pageCache = new Map<string, MandiwiseBalance[]>();
+  private allMandiwiseBalanceList: MandiwiseBalance[] = [];
 
   filterForm!: FormGroup;
 
@@ -85,25 +85,31 @@ export class MandiwisePlotBalance {
       return;
     }
 
+    const districtId = Number(this.filterForm.get('districtId')?.value);
+    const branchId = Number(this.filterForm.get('branchId')?.value);
     const mandiId = Number(this.filterForm.get('mandiId')?.value);
-    if (!Number.isInteger(mandiId) || mandiId <= 0) {
-      this.errorMessage = 'Select a valid mandi.';
+    if (
+      !Number.isInteger(districtId) || districtId <= 0 ||
+      !Number.isInteger(branchId) || branchId <= 0 ||
+      !Number.isInteger(mandiId) || mandiId <= 0
+    ) {
+      this.errorMessage = 'Select a valid district, market committee, and mandi.';
       return;
     }
 
     this.isSubmitted = true;
     this.pageIndex = 0;
     this.totalRecords = 0;
+    this.allMandiwiseBalanceList = [];
     this.mandiwiseBalanceList = [];
-    this.pageCache.clear();
-    this.loadBalancePage(mandiId, this.pageIndex, this.pageSize);
+    this.loadBalanceData(districtId, branchId, mandiId);
   }
 
-  private loadBalancePage(mandiId: number, pageIndex: number, pageSize: number): void {
+  private loadBalanceData(districtId: number, branchId: number, mandiId: number): void {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.service.GetMandiwisePlotBalance(mandiId, pageIndex + 1, pageSize).subscribe({
+    this.service.GetMandiwisePlotBalance(districtId, branchId, mandiId).subscribe({
       next: (res: any) => {
       this.updateView(() => {
         const responseData = res?.data ?? res?.Data ?? res;
@@ -114,27 +120,9 @@ export class MandiwisePlotBalance {
             : Array.isArray(responseData?.Data)
               ? responseData.Data
               : [];
-        const totalRecordsValue = res?.totalRecords
-          ?? res?.TotalRecords
-          ?? responseData?.totalRecords
-          ?? responseData?.TotalRecords;
-        const hasServerTotal = totalRecordsValue != null && Number.isFinite(Number(totalRecordsValue));
-        const mappedRows = rows.map((item: any) => this.mapBalanceRow(item));
-
-        if (!hasServerTotal && mappedRows.length === 0 && pageIndex > 0) {
-          this.totalRecords = pageIndex * pageSize;
-          this.pageIndex = pageIndex - 1;
-          this.mandiwiseBalanceList = this.pageCache.get(this.getPageCacheKey(this.pageIndex, pageSize)) ?? [];
-        } else {
-          this.pageIndex = pageIndex;
-          this.mandiwiseBalanceList = mappedRows;
-          this.pageCache.set(this.getPageCacheKey(pageIndex, pageSize), mappedRows);
-          this.totalRecords = hasServerTotal
-            ? Number(totalRecordsValue)
-            : mappedRows.length === pageSize
-              ? (pageIndex + 2) * pageSize
-              : pageIndex * pageSize + mappedRows.length;
-        }
+        this.allMandiwiseBalanceList = rows.map((item: any) => this.mapBalanceRow(item));
+        this.totalRecords = this.allMandiwiseBalanceList.length;
+        this.updateDisplayedPage();
 
         this.isLoading = false;
         });
@@ -142,6 +130,7 @@ export class MandiwisePlotBalance {
       error: (err: any) => {
         console.error('Error loading mandiwise plot balance:', err);
         this.updateView(() => {
+        this.allMandiwiseBalanceList = [];
         this.mandiwiseBalanceList = [];
         this.totalRecords = 0;
         this.errorMessage = err?.error?.message ?? err?.error?.Message ?? 'Unable to load plot balance data.';
@@ -185,18 +174,19 @@ export class MandiwisePlotBalance {
     };
   }
 
-  private getPageCacheKey(pageIndex: number, pageSize: number): string {
-    return `${pageSize}:${pageIndex}`;
+  private updateDisplayedPage(): void {
+    const startIndex = this.pageIndex * this.pageSize;
+    this.mandiwiseBalanceList = this.allMandiwiseBalanceList.slice(startIndex, startIndex + this.pageSize);
   }
 
   onPageChange(event: PageEvent): void {
-    const mandiId = Number(this.filterForm.get('mandiId')?.value);
-    if (!Number.isInteger(mandiId) || mandiId <= 0 || this.isLoading) {
+    if (this.isLoading) {
       return;
     }
 
+    this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
-    this.loadBalancePage(mandiId, event.pageIndex, event.pageSize);
+    this.updateDisplayedPage();
   }
 
    onDistrictChange(): void {

@@ -8,6 +8,7 @@ export interface FileUploadPayload {
   documentCategoryId: number;
   documentTypeId: number;
   documentNumber: string;
+  isTransfer?: boolean;
   sessionId: string;
 }
 
@@ -42,6 +43,7 @@ export class FileService {
     formData.append('DocumentCategoryId', String(payload.documentCategoryId));
     formData.append('DocumentTypeId', String(payload.documentTypeId));
     formData.append('DocumentNumber', payload.documentNumber);
+    formData.append('IsTransfer', String(payload.isTransfer ?? false));
     formData.append('SessionId', payload.sessionId);
     return this.http.post<any>(`${this.baseUrl}/File/upload`, formData);
   }
