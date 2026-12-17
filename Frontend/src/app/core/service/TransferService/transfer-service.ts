@@ -36,4 +36,7 @@ export class TransferService {
     return this.http.get<any>(url);
   }
 
+  TransferSlotBooking(payload: any): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/TransferDetails/TransferSlotAsync`, payload);
+  }
 }

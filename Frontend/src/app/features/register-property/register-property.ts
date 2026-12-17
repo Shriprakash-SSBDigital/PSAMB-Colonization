@@ -1,8 +1,8 @@
-import { Component, OnInit, HostListener, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, HostListener, ChangeDetectorRef, ElementRef, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
-import { forkJoin, finalize } from 'rxjs';
+import { forkJoin, finalize, Subscription } from 'rxjs';
 import { Propertybidderregn } from '../../core/service/Property-Bidder-RegnService/propertybidderregn';
 import { Userservice } from '../../core/service/UserService/userservice';
 import { Common } from '../../core/service/CommonService/common';
@@ -18,6 +18,7 @@ import { environment } from '../../../environments/environment';
 export class RegisterProperty implements OnInit {
 
   @ViewChild('aadhaarNumberInput') private aadhaarNumberInput?: ElementRef<HTMLInputElement>;
+  @ViewChildren('documentFileInput') private documentFileInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   readonly allowedFileTypes = '.jpeg,.jpg,.png,.pdf';
 
@@ -95,6 +96,7 @@ export class RegisterProperty implements OnInit {
 
   uploadingStates: Record<string, boolean> = {};
   uploadedDocData: Record<string, { userDocumentId: number; storedFileName: string; relativePath: string; fileUrl: string }> = {};
+  private uploadSubscriptions: Record<string, Subscription> = {};
 
   constructor(
     private fb: FormBuilder,
@@ -1609,6 +1611,33 @@ export class RegisterProperty implements OnInit {
     return file?.name ?? 'No file chosen';
   }
 
+  onDocumentSelectionChange(docKey: string, event: Event): void {
+    const checkbox = event.target as HTMLInputElement;
+    if (!checkbox.checked) {
+      this.clearDocumentUpload(docKey);
+    }
+  }
+
+  private clearDocumentUpload(docKey: string): void {
+    this.uploadSubscriptions[docKey]?.unsubscribe();
+    delete this.uploadSubscriptions[docKey];
+    this.uploadingStates[docKey] = false;
+    this.propertyForm.get(`${docKey}Selected`)?.reset(false);
+    this.propertyForm.get(`${docKey}File`)?.reset(null);
+    delete this.uploadedDocData[docKey];
+    this.clearNativeFileInput(`${docKey}File`);
+    this.cdr.detectChanges();
+  }
+
+  private clearNativeFileInput(inputId: string): void {
+    const input = this.documentFileInputs?.find(
+      (inputRef) => inputRef.nativeElement.id === inputId
+    )?.nativeElement;
+    if (input) {
+      input.value = '';
+    }
+  }
+
   onFileChange(event: Event, controlName: string, docKey?: string): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
@@ -1620,6 +1649,12 @@ export class RegisterProperty implements OnInit {
 
     if (!docKey && controlName.endsWith('File')) {
       docKey = controlName.replace(/File$/, '');
+    }
+
+    if (file && docKey) {
+      this.uploadSubscriptions[docKey]?.unsubscribe();
+      delete this.uploadSubscriptions[docKey];
+      this.uploadingStates[docKey] = false;
     }
 
     if (file && docKey && (this.documentTypeMap[docKey] || this.identificationDocumentMap[docKey])) {
@@ -1666,9 +1701,10 @@ export class RegisterProperty implements OnInit {
         sessionId: this.sessionId,
       };
 
-      this.fileService.UploadFile(payload).subscribe({
+      this.uploadSubscriptions[docKey] = this.fileService.UploadFile(payload).subscribe({
         next: (response) => {
           this.uploadingStates[docKey!] = false;
+          delete this.uploadSubscriptions[docKey!];
           if (response?.success && response?.data) {
             this.uploadedDocData[docKey!] = {
               userDocumentId: response.data.userDocumentId,
@@ -1689,6 +1725,7 @@ export class RegisterProperty implements OnInit {
         },
         error: (err) => {
           this.uploadingStates[docKey!] = false;
+          delete this.uploadSubscriptions[docKey!];
           const msg = err?.error?.message || err?.message || 'Failed to upload document.';
           this.toastr.error(msg, 'Upload Error');
           this.cdr.detectChanges();
@@ -1857,6 +1894,11 @@ export class RegisterProperty implements OnInit {
   }
 
   resetForm(): void {
+    Object.values(this.uploadSubscriptions).forEach((subscription) => subscription.unsubscribe());
+    this.uploadSubscriptions = {};
+    this.documentFileInputs?.forEach((inputRef) => {
+      inputRef.nativeElement.value = '';
+    });
     this.isEditMode = false;
     this.editingId = null;
     this.objectionRemarks = null;

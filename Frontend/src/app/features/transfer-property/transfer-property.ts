@@ -1906,6 +1906,7 @@ export class TransferProperty implements OnInit {
         documentCategoryId: isIdentificationDocument ? 2 : 4,
         documentTypeId: typeId,
         documentNumber,
+        isTransfer: true,
         sessionId: this.sessionId,
       };
 

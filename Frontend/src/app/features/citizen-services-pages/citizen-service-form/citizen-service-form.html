@@ -1,0 +1,423 @@
+<section *ngIf="activeMode !== 'none'" class="card border-0 shadow-sm rounded-3 mb-3">
+  <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4">
+    <h2 class="h6 fw-semibold mb-0">{{ cardTitle }}</h2>
+  </div>
+
+  <div class="card-body p-3 p-lg-4 bg-white rounded-bottom-4">
+    <!-- 1. No Dues Registration: Installments Tables -->
+    <ng-container *ngIf="activeMode === 'noDues'">
+      <!-- Details of Due Installments -->
+      <div class="card border rounded-3 mb-4 overflow-hidden">
+        <div class="bg-success text-white text-center py-2 px-3 fw-semibold small">
+          Details of Due Installments
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Installment No.</th>
+                <th>Due Date</th>
+                <th>Due Amount(Rs.)</th>
+                <th>Interest(Rs.)</th>
+                <th>Total Due Amount(Rs.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of dueInstallments">
+                <td>{{ row.installmentNo }}</td>
+                <td>{{ row.dueDate }}</td>
+                <td>₹{{ row.dueAmount | number:'1.0-2' }}</td>
+                <td>₹{{ row.interest | number:'1.0-2' }}</td>
+                <td>₹{{ row.totalDueAmount | number:'1.0-2' }}</td>
+              </tr>
+              <tr *ngIf="!dueInstallments.length">
+                <td colspan="5" class="text-center text-secondary small py-2">
+                  No due installments.
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="fw-semibold bg-light">
+                <td colspan="2" class="text-end">Total(Rs.) :</td>
+                <td>₹{{ totalDueAmountSum | number:'1.0-2' }}</td>
+                <td>₹{{ totalDueInterestSum | number:'1.0-2' }}</td>
+                <td>₹{{ totalDueGrandSum | number:'1.0-2' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Details of Installments Amount Received -->
+      <div class="card border rounded-3 overflow-hidden">
+        <div class="bg-success text-white text-center py-2 px-3 fw-semibold small">
+          Details of Installments Amount Received
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Payment Type</th>
+                <th>Receipt No.</th>
+                <th>Receipt Date</th>
+                <th>Draft No</th>
+                <th>Draft/RTGS Date</th>
+                <th>Payment Mode</th>
+                <th>Draft/RTGS Bank</th>
+                <th>Draft Amount(Rs.)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of receivedInstallments">
+                <td>{{ row.paymentType }}</td>
+                <td>{{ row.receiptNo }}</td>
+                <td>{{ row.receiptDate }}</td>
+                <td>{{ row.draftNo }}</td>
+                <td>{{ row.draftRtgsDate }}</td>
+                <td>{{ row.paymentMode }}</td>
+                <td>{{ row.bank }}</td>
+                <td>₹{{ row.draftAmount | number:'1.0-2' }}</td>
+              </tr>
+              <tr *ngIf="!receivedInstallments.length">
+                <td colspan="8" class="text-center text-secondary small py-2">
+                  No installment receipts found.
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="fw-semibold bg-light">
+                <td colspan="7" class="text-end">Total(Rs.):</td>
+                <td>₹{{ totalReceivedAmountSum | number:'1.2-2' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </ng-container>
+
+    <!-- 2. Loan/Mortgage & Lien Removal Forms -->
+    <form *ngIf="activeMode === 'loanMortgage' || activeMode === 'lienRemoval'" [formGroup]="serviceForm">
+      <p *ngIf="activeMode === 'loanMortgage'" class="small fw-semibold text-dark mb-3">
+        Please download the self declaration documents and fill and upload accordingly.
+      </p>
+
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Loan Type <span class="text-danger">*</span>
+          </label>
+          <select class="form-select bg-light rounded-3 custom-input-color" formControlName="loanType">
+            <option value="">Choose Loan Type</option>
+            <option *ngFor="let type of loanTypeOptions" [value]="type">{{ type }}</option>
+          </select>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Bank Name <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="bankName"
+            placeholder="Bank Name">
+        </div>
+
+        <div *ngIf="activeMode === 'loanMortgage'" class="col-md-3">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Bank Address <span class="text-danger">*</span>
+          </label>
+          <textarea rows="2" class="form-control bg-light rounded-3 custom-input-color" formControlName="bankAddress"
+            placeholder="Bank Address"></textarea>
+        </div>
+
+        <div class="col-md-3">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Amount <span class="text-danger">*</span>
+          </label>
+          <input type="number" min="0" class="form-control bg-light rounded-3 custom-input-color"
+            formControlName="loanAmount" placeholder="Amount">
+        </div>
+      </div>
+    </form>
+
+    <!-- 3. Transferor / Seller / Deceased Forms -->
+    <form *ngIf="activeMode !== 'noDues' && activeMode !== 'loanMortgage' && activeMode !== 'lienRemoval'"
+      [formGroup]="serviceForm">
+      <div class="row g-3">
+        <!-- Death Case Registered & UnRegistered Will: Select Registered Type -->
+        <div *ngIf="activeMode === 'deathCaseWill'" class="col-12">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+                Select Registered Type <span class="text-danger">*</span>
+              </label>
+              <select class="form-select bg-light rounded-3 custom-input-color" formControlName="registeredType">
+                <option value="">Select</option>
+                <option *ngFor="let opt of registeredWillOptions" [value]="opt">{{ opt }}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Common Row 1: Name, Father/Husband Name, Address -->
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            {{ personLabel }} <span class="text-danger">*</span>
+          </label>
+          <select class="form-select bg-light rounded-3 custom-input-color" formControlName="transferorName"
+            (change)="onTransferorChange()">
+            <option value="">{{ personPlaceholder }}</option>
+            <option *ngFor="let item of transferorOptions" [value]="item.id">
+              {{ item.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Father/Husband's Name <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color"
+            formControlName="fatherOrHusbandName"
+            [placeholder]="isDeceasedMode ? 'Father/Husband\'s Name of Deceased' : 'Father/Husband\'s Name of Transferor'">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Address <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="address"
+            [placeholder]="isDeceasedMode ? 'Address of Deceased' : 'Address of Transferor'">
+        </div>
+
+        <!-- Common Row 2: Mobile, Email, State -->
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Mobile Number <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="mobileNo"
+            placeholder="Mobile Number">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Email <span class="text-danger">*</span>
+          </label>
+          <input type="email" class="form-control bg-light rounded-3 custom-input-color" formControlName="email"
+            placeholder="Email">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            State <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="state"
+            placeholder="State">
+        </div>
+
+        <!-- Common Row 3: District, City, and 3rd column per service -->
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            District <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="district"
+            placeholder="District">
+        </div>
+
+        <div class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            City <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="city"
+            placeholder="City">
+        </div>
+
+        <!-- 3rd column: Share (Sale Deed, Permission To Sell, Family Settlement) -->
+        <div *ngIf="activeMode === 'saleDeed' || activeMode === 'permissionToSell' || activeMode === 'familySettlement'"
+          class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            {{ shareLabel }} <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="share"
+            [placeholder]="activeMode === 'permissionToSell' ? 'Enter Share of Transferor' : 'Share'">
+        </div>
+
+        <!-- 3rd column: Date of Death (Without Will / Registered & UnRegistered Will) -->
+        <div *ngIf="isDeceasedMode" class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Date of Death <span class="text-danger">*</span>
+          </label>
+          <input type="date" class="form-control bg-light rounded-3 custom-input-color" formControlName="dateOfDeath">
+        </div>
+
+        <!-- 3rd column: Bid Price (Without CD) -->
+        <div *ngIf="activeMode === 'withoutCd'" class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Bid Price <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="bidPrice"
+            placeholder="Enter Bid Price">
+        </div>
+
+        <!-- Sale Deed specific: Vasika No -->
+        <div *ngIf="activeMode === 'saleDeed'" class="col-md-4">
+          <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Sale Deed Vasika No. <span class="text-danger">*</span>
+          </label>
+          <input type="text" class="form-control bg-light rounded-3 custom-input-color"
+            formControlName="saleDeedVasikaNo" placeholder="Enter Vasika No.">
+        </div>
+
+        <!-- Deceased specific: Share & Number of Beneficiaries -->
+        <ng-container *ngIf="isDeceasedMode">
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Share <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="share"
+              placeholder="Enter Number Of Share">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Number of Beneficiaries <span class="text-danger">*</span>
+            </label>
+            <input type="number" min="1" class="form-control bg-light rounded-3 custom-input-color"
+              formControlName="numberOfBeneficiaries" placeholder="Enter Number Of Beneficiaries">
+          </div>
+        </ng-container>
+
+        <!-- Without CD specific: Paid Amount, Due Amount, Share of Transferor, Share transfer to transferee -->
+        <ng-container *ngIf="activeMode === 'withoutCd'">
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Paid Amount <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="paidAmount"
+              placeholder="Enter Paid Amount">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Due Amount (It excluding penalty/penal interest/regularisation charges if any.) <span
+                class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="dueAmount"
+              placeholder="Enter Due Amount">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Share of Transferor <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control bg-light rounded-3 custom-input-color" formControlName="share"
+              placeholder="Enter Share of Transferor">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Share transfer to transferee <span class="text-danger">*</span>
+            </label>
+            <input type="text" maxlength="5" class="form-control bg-light rounded-3 custom-input-color"
+              formControlName="shareTransferToTransferee" placeholder="Enter Share Transfer To Transferee">
+            <small class="text-danger d-block mt-1">Max length 5 digits</small>
+          </div>
+        </ng-container>
+
+        <!-- Permission To Sell specific fields -->
+        <ng-container *ngIf="activeMode === 'permissionToSell'">
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Share transfer to transferee <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control bg-light rounded-3 custom-input-color"
+              formControlName="shareTransferToTransferee" placeholder="Enter Share Transfer To Transferee">
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Document Proof Number <span class="text-danger">*</span>
+            </label>
+            <input type="text" class="form-control bg-light rounded-3 custom-input-color"
+              formControlName="documentProofNumber" placeholder="Enter Document Proof Number">
+          </div>
+
+          <div class="col-12">
+            <div class="row g-3 align-items-start pt-2">
+              <div class="col-md-4">
+                <label class="form-label small text-dark fw-semibold text-uppercase mb-1 mb-1">
+                  Affidavit or Self Declaration by the Owner (It should have been approved by the GM/DMO/SMC/SEWA
+                  KENDRA) <span class="text-danger">*</span>
+                </label>
+                <div>
+                  <button type="button" class="btn btn-link btn-sm text-success text-decoration-none p-0 fw-medium"
+                    (click)="downloadAffidavitAttachment()">
+                    <i class="fa-solid fa-download me-1"></i>Download Attachment
+                  </button>
+                </div>
+              </div>
+              <div class="col-md-4">
+                <input type="file" class="form-control bg-light rounded-3 custom-input-color"
+                  accept=".pdf,.jpg,.jpeg,.png" [disabled]="uploadingAffidavit"
+                  (change)="onSellerFileSelected($event, 'affidavit')">
+                <small *ngIf="uploadingAffidavit" class="text-success d-block mt-1">
+                  Uploading...
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="row g-3 align-items-center">
+              <div class="col-md-4">
+                <label class="form-label small text-dark fw-semibold text-uppercase mb-1 mb-0">
+                  Aadhaar Card <span class="text-danger">*</span>
+                </label>
+              </div>
+              <div class="col-md-4">
+                <input type="file" class="form-control bg-light rounded-3 custom-input-color"
+                  accept=".pdf,.jpg,.jpeg,.png" [disabled]="uploadingAadhaar"
+                  (change)="onSellerFileSelected($event, 'aadhaar')">
+                <small *ngIf="uploadingAadhaar" class="text-success d-block mt-1">
+                  Uploading...
+                </small>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 d-flex justify-content-end">
+            <button type="button" class="btn btn-success btn-sm px-3 py-2 fw-semibold" (click)="addTransferor()">
+              Add Transferor <i class="fa-solid fa-plus ms-1"></i>
+            </button>
+          </div>
+
+          <!-- Added transferors list -->
+          <div *ngIf="addedTransferors.length" class="col-12">
+            <div class="table-responsive border rounded-3">
+              <table class="table table-sm table-bordered mb-0 align-middle">
+                <thead class="table-light">
+                  <tr>
+                    <th>Transferor</th>
+                    <th>Share Transfer</th>
+                    <th>Document Proof No.</th>
+                    <th class="text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let item of addedTransferors; let idx = index">
+                    <td>{{ item.transferorName }}</td>
+                    <td>{{ item.shareTransferToTransferee }}</td>
+                    <td>{{ item.documentProofNumber }}</td>
+                    <td class="text-center">
+                      <button type="button" class="btn btn-sm btn-outline-danger" (click)="removeAddedTransferor(idx)">
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </form>
+  </div>
+</section>
