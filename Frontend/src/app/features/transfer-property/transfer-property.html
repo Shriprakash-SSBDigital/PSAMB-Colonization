@@ -553,11 +553,26 @@
             @for (document of documents; track document.key) {
             <div class="col-12 col-lg-6">
               <div class="border rounded-3 bg-light p-3 h-100">
+                @if (isViewMode) {
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="small fw-semibold text-break" style="color: #064e3b; min-width: 0;">
+                    {{ document.label }}
+                  </span>
+                  @if (isDocumentUploaded(document.key)) {
+                  <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 rounded-2 text-nowrap"
+                    [disabled]="!getDocumentPath(document.key)"
+                    (click)="viewDocument(getDocumentPath(document.key), document.key + 'File')"
+                    [attr.aria-label]="'View ' + document.label" title="View Uploaded Document">
+                    <i class="fas fa-eye" aria-hidden="true"></i>
+                    <span class="d-none d-md-inline ms-1">View</span>
+                  </button>
+                  } @else {
+                  <span class="text-muted small text-nowrap">Not uploaded</span>
+                  }
+                </div>
+                } @else {
                 <div class="row g-3 align-items-center">
                   <div class="col-12 col-md-5">
-                    @if (isViewMode) {
-                    <span class="fw-semibold" style="color: #064e3b;">{{ document.label }}</span>
-                    } @else {
                     <div class="form-check">
                       <input class="form-check-input custom-checkbox-color" type="checkbox"
                         [id]="document.key + 'Selected'" [formControlName]="document.key + 'Selected'" />
@@ -566,27 +581,8 @@
                         {{ document.label }}
                       </label>
                     </div>
-                    }
                   </div>
                   <div class="col-12 col-md-7">
-                    @if (isViewMode) {
-                    @if (isDocumentUploaded(document.key)) {
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="text-muted text-break flex-grow-1">
-                        {{ getDocumentPath(document.key) || 'Document path unavailable' }}
-                      </span>
-                      <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 rounded-2 text-nowrap"
-                        [disabled]="!getDocumentPath(document.key)"
-                        (click)="viewDocument(getDocumentPath(document.key), document.key + 'File')"
-                        title="View Uploaded Document">
-                        <i class="fas fa-eye"></i>
-                        View
-                      </button>
-                    </div>
-                    } @else {
-                    <span class="text-muted">Not uploaded</span>
-                    }
-                    } @else {
                     <div class="d-flex align-items-center gap-2">
                       <input [id]="document.key + 'File'" type="file"
                         class="form-control bg-white rounded-3 custom-input-color" [accept]="allowedFileTypes"
@@ -607,9 +603,9 @@
                     @if (isInvalid(document.key + 'File')) {
                     <div class="invalid-feedback d-block">JPEG, JPG, PNG or PDF files only.</div>
                     }
-                    }
                   </div>
                 </div>
+                }
               </div>
             </div>
             }

@@ -37,6 +37,8 @@ export class MandiwisePlotBalance {
   totalRecords = 0;
   pageIndex = 0;
   pageSize = 10;
+  MandiName: string = '';
+  MandiTotalBalance: number = 0;
 
   mandiwiseBalanceList: MandiwiseBalance[] = [];
   selectedAllotteeCode: string | null = null;
@@ -97,6 +99,10 @@ export class MandiwisePlotBalance {
       return;
     }
 
+    const selectedMandi = this.mandis.find(
+      mandi => String(mandi.mandiId ?? mandi.id) === String(mandiId)
+    );
+    this.MandiName = selectedMandi?.mandiName ?? selectedMandi?.MandiName ?? selectedMandi?.name ?? '';
     this.isSubmitted = true;
     this.pageIndex = 0;
     this.totalRecords = 0;
@@ -106,15 +112,27 @@ export class MandiwisePlotBalance {
   }
 
   private loadBalanceData(districtId: number, branchId: number, mandiId: number): void {
+    this.updateView(() => {
     this.isLoading = true;
     this.errorMessage = '';
+      this.MandiTotalBalance = 0;
+    });
 
     this.service.GetMandiwisePlotBalance(districtId, branchId, mandiId).subscribe({
       next: (res: any) => {
       this.updateView(() => {
         const responseData = res?.data ?? res?.Data ?? res;
+        this.MandiTotalBalance = Number(
+          responseData?.grandTotalPendingAmountwithPenalInterest ??
+          responseData?.GrandTotalPendingAmountwithPenalInterest ??
+          0
+        );
         const rows = Array.isArray(responseData)
           ? responseData
+          : Array.isArray(responseData?.properties)
+            ? responseData.properties
+            : Array.isArray(responseData?.Properties)
+              ? responseData.Properties
           : Array.isArray(responseData?.data)
             ? responseData.data
             : Array.isArray(responseData?.Data)

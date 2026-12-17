@@ -62,7 +62,9 @@
         <div class="col-md-6 col-xl-3">
           <label class="form-label small text-dark fw-semibold text-uppercase invisible d-none d-md-block" aria-hidden="true">&nbsp;</label>
           <div>
-          <button type="submit" class="btn bg-success text-white rounded-3 w-50">Submit
+          <button type="submit" class="btn bg-success text-white rounded-3 w-50" [disabled]="isLoading">
+            <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            {{ isLoading ? 'Loading...' : 'Submit' }}
           </button>
         </div>
         </div>
@@ -76,8 +78,9 @@
 
     <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h3 class="h5 fw-semibold mb-0" id="balance-results-heading">
-          Mandiwise Plot Balance Results
+        <h3 class="h5 fw-bold mb-0 text-white rounded-3 px-3 py-2 text-wrap text-break flex-grow-1 flex-md-grow-0"
+         id="balance-results-heading" style="min-width: 0;">
+         {{MandiName}} Balance: {{MandiTotalBalance}}
         </h3>
 
         <span class="badge bg-white text-success rounded-3 px-3 py-2">
@@ -98,10 +101,6 @@
             <tr>
               <th scope="col" class="text-nowrap px-3 py-3">Allottee Code</th>
               <th scope="col" class="px-3 py-3">Allottee Name</th>
-              <!-- <th scope="col" class="text-end text-nowrap px-3 py-3">
-                Allotment Amount
-              </th>
-              <th scope="col" class="text-nowrap px-3 py-3">Allotment Date</th> -->
               <th scope="col" class="text-nowrap px-3 py-3">Total Due Pending</th>
               <th scope="col" class="text-nowrap px-3 py-3">Penality</th>
               <th scope="col" class="text-nowrap px-3 py-3">Penal Interest</th>
@@ -116,11 +115,14 @@
 
            <tbody>
       <tr *ngIf="isLoading">
-        <td colspan="9" class="text-center py-4">Loading plot balance data...</td>
+        <td colspan="7" class="text-center py-4" role="status" aria-live="polite">
+          <span class="spinner-border spinner-border-sm text-success me-2" aria-hidden="true"></span>
+          Loading plot balance data...
+        </td>
       </tr>
 
       <tr *ngIf="!isLoading && errorMessage">
-        <td colspan="9" class="text-center text-danger py-4">{{ errorMessage }}</td>
+        <td colspan="7" class="text-center text-danger py-4">{{ errorMessage }}</td>
       </tr>
 
       <tr *ngFor="let a of mandiwiseBalanceList; let i = index">
@@ -136,8 +138,6 @@
         </td>
 
         <td class="text-center">{{ a.allotteeName }}</td>
-        <!-- <td class="text-center">{{ a.allotmentAmount ?? '—' }}</td> -->
-        <!-- <td class="text-center">{{ a.allotmentDate | date:'yyyy-MM-dd' }}</td> -->
         <td class="text-center">{{ a.totalDuePending }}</td>
         <td class="text-center">{{ a.penality }}</td>
         <td class="text-center">{{ a.penalInterest }}</td>
@@ -151,17 +151,11 @@
             (click)="generateNDC(a)">
             NDC
           </button>
-          <!-- <button
-            type="button"
-            class="btn btn-sm btn-outline-success"
-            (click)="generateNDC(a)" aria-label="Trasfer History">
-            <i class="fas fa-clock"></i>
-          </button> -->
         </td>
       </tr>
 
       <tr *ngIf="!isLoading && !errorMessage && mandiwiseBalanceList.length === 0">
-        <td colspan="9" class="text-center py-4 text-muted">No plot balance records found.</td>
+        <td colspan="7" class="text-center py-4 text-muted">No plot balance records found.</td>
       </tr>
     </tbody>
 
