@@ -3683,7 +3683,7 @@ namespace Backend.Services.Implementations
                 {
                     int propertyId = Convert.ToInt32(row["PropertyId"]);
 
-                    var property =MapPropertydetailscalculationforNoc(dataSet,propertyId);
+                    var property = MapPropertydetailscalculationforNoc(dataSet, propertyId);
 
                     response.Add(property);
                 }
@@ -3705,19 +3705,18 @@ namespace Backend.Services.Implementations
                 PenalInterest = x.CalculationSummaryResponses?
                     .TotalcalculatePenalInterest ?? 0m,
 
-                Balance = (x.CalculationSummaryResponses?
-                    .TotalPendingAmountInstallmentandPenality ?? 0m)
-                    + (x.CalculationSummaryResponses?
-                    .TotalPendingAmountwithPenalInterest ?? 0m)
+                Balance = x.CalculationSummaryResponses?
+                    .TotalPendingAmountwithPenalInterest ?? 0m
 
             }).ToList();
             // Total of all properties
             decimal GrandTotalPendingAmountwithPenalInterest = Math.Round(
-                response.Sum(x => x.CalculationSummaryResponses?.TotalPendingAmountwithPenalInterest ?? 0m), 2
-            );
+                response.Sum(x => x.CalculationSummaryResponses?.TotalPendingAmountwithPenalInterest > 0
+                 ? x.CalculationSummaryResponses.TotalPendingAmountwithPenalInterest
+                 : 0m), 2);
 
             // return response;
-            var returnresponse= new PropertyNocDetailsResponseDto
+            var returnresponse = new PropertyNocDetailsResponseDto
             {
                 Properties = returnresponseDto,
                 GrandTotalPendingAmountwithPenalInterest = GrandTotalPendingAmountwithPenalInterest
@@ -3728,7 +3727,7 @@ namespace Backend.Services.Implementations
 
 
         // binding for noc details
-        private PropertyNocDetailsDto MapPropertydetailscalculationforNoc(DataSet dataSet,int propertyId)
+        private PropertyNocDetailsDto MapPropertydetailscalculationforNoc(DataSet dataSet, int propertyId)
         {
             var response = new PropertyNocDetailsDto();
 
