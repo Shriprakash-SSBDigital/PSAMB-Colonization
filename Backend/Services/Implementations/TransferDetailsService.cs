@@ -429,7 +429,7 @@ namespace Backend.Services.Implementations
         {
             try
             {
-                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId &&x.IsActive == true &&  x.IsDeleted == false);
+                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId && x.IsTransferDocument==true && x.IsActive == true &&  x.IsDeleted == false);
 
                 if (documentCategoryId.HasValue)
                 {
