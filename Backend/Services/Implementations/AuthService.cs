@@ -614,8 +614,8 @@ namespace Backend.Services.Implementations
             IdentityApplicationUser identityUser,
             ApplicationUser applicant)
         {
-            var expiryDays = int.Parse(_config["JwtSettings:ExpiryDays"] ?? "7");
-            var expiresAt = DateTime.UtcNow.AddDays(expiryDays);
+            var expiryMin = int.Parse(_config["JwtSettings:ExpiryMinutes"] ?? "30");
+            var expiresAt = DateTime.UtcNow.AddMinutes(expiryMin);
             var token = GenerateJwtToken(identityUser, applicant, expiresAt);
 
             return new LoginResponse
@@ -683,7 +683,7 @@ namespace Backend.Services.Implementations
             if (identityUser == null)
                 throw new UnauthorizedAccessException("User not found");
 
-            var expiresAt = DateTime.UtcNow.AddDays(7);
+            var expiresAt = DateTime.UtcNow.AddMinutes(30);
             var token = GenerateJwtToken(identityUser, user, expiresAt);
 
             return new LoginResponse
