@@ -256,8 +256,8 @@ export class TransferService {
     return this.http.post<any>(`${this.baseUrl}/TransferDetails/VerifyByClerkForTransferProperty`, payload);
   }
 
-  GetTransferPropertyDocuments(applicantId: string, documentCategoryId?: number): Observable<any> {
-    let url = `${this.baseUrl}/TransferDetails/GetDocumentsByApplicantId?applicantId=${encodeURIComponent(applicantId)}`;
+  GetTransferPropertyDocuments(applicantId: number | string, transferId: number | string, documentCategoryId?: number): Observable<any> {
+    let url = `${this.baseUrl}/TransferDetails/GetDocumentsByApplicantId?applicantId=${encodeURIComponent(String(applicantId))}&transferId=${encodeURIComponent(String(transferId))}`;
     if (documentCategoryId !== undefined && documentCategoryId !== null) {
       url += `&documentCategoryId=${documentCategoryId}`;
     }

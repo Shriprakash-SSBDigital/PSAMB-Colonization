@@ -622,15 +622,19 @@ export class TransferProperty implements OnInit {
       }
     }
 
-    const applicantId = String(d.createdBy || d.applicantId || this.route.snapshot.queryParams['createdBy'] || '').trim();
-    if (applicantId) {
-      this.loadApplicantDocuments(applicantId);
+    const applicantId = String(
+      d.applicantId ?? d.ApplicantId ?? d.createdBy ?? d.CreatedBy ??
+      this.route.snapshot.queryParams['applicantId'] ?? this.route.snapshot.queryParams['createdBy'] ?? ''
+    ).trim();
+    const transferId = Number(d.id ?? d.Id ?? d.transferId ?? d.TransferId ?? 0);
+    if (applicantId && Number.isSafeInteger(transferId) && transferId > 0) {
+      this.loadTransferDocuments(applicantId, transferId);
     }
 
     this.cdr.detectChanges();
   }
 
-  private loadApplicantDocuments(applicantId: string): void {
+  private loadTransferDocuments(applicantId: string, transferId: number): void {
     const propertyDocReverseMap: Record<number, string> = {};
     Object.entries(this.documentTypeMap).forEach(([key, typeId]) => {
       propertyDocReverseMap[typeId] = key;
@@ -640,7 +644,7 @@ export class TransferProperty implements OnInit {
       5: 'panProof',
     };
 
-    this.transferService.GetTransferPropertyDocuments(applicantId).subscribe({
+    this.transferService.GetTransferPropertyDocuments(applicantId, transferId).subscribe({
       next: (res: any) => {
         if (!res?.success || !Array.isArray(res.data)) return;
         res.data.forEach((item: any) => {
