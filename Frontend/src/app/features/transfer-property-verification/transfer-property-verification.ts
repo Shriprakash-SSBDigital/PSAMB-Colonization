@@ -6,7 +6,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
-import { TransferService } from '../../core/service/TransferService/transfer-service';
+import {
+  getLoggedInApprovalRoles,
+  getTransferStageIndex,
+  resolveTransferWorkflowState,
+  TransferService,
+} from '../../core/service/TransferService/transfer-service';
 
 interface TransferPropertyModel {
   id: number;
@@ -175,13 +180,25 @@ export class TransferPropertyVerification implements OnInit {
   }
 
   private mapStatus(statusName: string | null | undefined, statusId: number | string | null | undefined): string {
-    if (statusName && Number.isNaN(Number(statusName))) {
-      return statusName;
+    const workflow = resolveTransferWorkflowState(statusId, statusName);
+    if (workflow.isObjection) return 'Objection';
+    if (workflow.isFinalState) return 'Verified';
+
+    if (workflow.canCurrentUserAct) {
+      return 'Pending';
     }
 
-    const status = Number(statusId);
-    if (status === 7) return 'Objection';
-    if (status === 2 || status === 3 || status === 4) return 'Verified';
+    const userRoles = getLoggedInApprovalRoles();
+    if (workflow.pendingRole && workflow.pendingRole !== 'User' && userRoles.length > 0) {
+      const pendingStageIndex = getTransferStageIndex(workflow.pendingRole);
+      const hasPassedCurrentUserStage = userRoles.some((role) => {
+        const roleIndex = getTransferStageIndex(role);
+        return roleIndex >= 0 && pendingStageIndex > roleIndex;
+      });
+      if (hasPassedCurrentUserStage) {
+        return 'Verified';
+      }
+    }
     return 'Pending';
   }
 

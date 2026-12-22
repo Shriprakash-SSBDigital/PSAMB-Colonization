@@ -9,7 +9,14 @@ import { ConfirmationService } from 'primeng/api';
 import { Propertybidderregn } from '../../core/service/Property-Bidder-RegnService/propertybidderregn';
 import { Userservice } from '../../core/service/UserService/userservice';
 import { Common } from '../../core/service/CommonService/common';
-import { TransferService } from '../../core/service/TransferService/transfer-service';
+import {
+  getLoggedInApprovalRoles,
+  resolveTransferWorkflowState,
+  TRANSFER_STATUS_ID,
+  TransferApprovalRole,
+  TransferService,
+  TransferWorkflowState,
+} from '../../core/service/TransferService/transfer-service';
 import { FileService, FileUploadPayload } from '../../core/service/FileService/file-service';
 import { environment } from '../../../environments/environment';
 
@@ -155,6 +162,7 @@ export class TransferProperty implements OnInit {
   propertyTypes: any[] = [];
 
   sessionId = '';
+  private formReferenceDataLoaded = false;
 
   // Backend FileService.GetDocumentTypeFolder IDs for PropertyDocument (category 4):
   // 3 No Due Certificate, 
@@ -207,9 +215,14 @@ export class TransferProperty implements OnInit {
   isViewMode = false;
   isVerificationMode = false;
   verificationId: number | null = null;
-  verificationStatusId = 1;
+  verificationStatusId: number = TRANSFER_STATUS_ID.PENDING_WITH_CLERK;
   verificationStatus: 'pending' | 'verified' | 'objection' = 'pending';
+  loggedInApprovalRoles: TransferApprovalRole[] = [];
+  statusMasterNames: Record<number, string> = {};
+  workflowState: TransferWorkflowState = resolveTransferWorkflowState(TRANSFER_STATUS_ID.PENDING_WITH_CLERK);
   remarksReadOnly = '';
+  isRefreshingVerification = false;
+  verificationRefreshFailed = false;
   decisionForm!: FormGroup;
   activeDecision: 'approve' | 'reject' | null = null;
   showValidationHint = false;
@@ -290,10 +303,6 @@ export class TransferProperty implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadTransferTypes();
-    this.loadStates();
-    this.loadDistricts();
-
     this.propertyForm.get('districtId')?.valueChanges.subscribe((districtId) => {
       this.marketCommittees = [];
       this.propertyForm.get('branchId')?.setValue('', { emitEvent: false });
@@ -373,6 +382,8 @@ export class TransferProperty implements OnInit {
       }
     });
 
+    this.loggedInApprovalRoles = getLoggedInApprovalRoles();
+
     this.decisionForm = this.fb.group({
       decision: [null, Validators.required],
       remarks: [''],
@@ -383,8 +394,17 @@ export class TransferProperty implements OnInit {
       this.isVerificationMode = mode === 'verify';
       this.isViewMode = mode === 'view' || this.isVerificationMode;
 
+      if (this.isVerificationMode) {
+        this.loadTransferTypes();
+        this.loadApplicationStatuses();
+      } else {
+        this.loadFormReferenceData();
+      }
+
       if (this.isViewMode || mode === 'edit') {
-        this.loadProfileAndPatchOwnerInfo(false);
+        if (!this.isVerificationMode) {
+          this.loadProfileAndPatchOwnerInfo(false);
+        }
         this.isOwnerInfoReadOnly = this.isViewMode;
         if (this.isViewMode) {
           this.propertyForm.disable({ emitEvent: false });
@@ -396,20 +416,23 @@ export class TransferProperty implements OnInit {
         } else if (params['id']) {
           const targetId = Number(params['id']);
           const createdBy = String(params['createdBy'] || '');
-          this.transferService.GetTransferPropertyVerification(createdBy, '', '0', 0, 0).subscribe({
-            next: (res: any) => {
-              const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
-              const match = list.find((item: any) => Number(item?.id ?? item?.Id) === targetId);
-              if (match) {
-                this.patchTransferData(match);
-              }
-            },
-          });
+          this.loadTransferRecordById(targetId, createdBy);
         }
       } else {
-    this.loadProfileAndPatchOwnerInfo(true);
+        this.loadProfileAndPatchOwnerInfo(true);
       }
     });
+  }
+
+  private loadFormReferenceData(): void {
+    if (this.formReferenceDataLoaded) {
+      return;
+    }
+
+    this.formReferenceDataLoaded = true;
+    this.loadTransferTypes();
+    this.loadStates();
+    this.loadDistricts();
   }
 
   get remarksControl(): AbstractControl {
@@ -417,41 +440,76 @@ export class TransferProperty implements OnInit {
   }
 
   get showRemarksReadOnly(): boolean {
-    return this.isVerificationMode && this.verificationStatus === 'objection';
-  }
-
-  get isAlreadyVerified(): boolean {
-    return this.isVerificationMode && this.verificationStatus === 'verified';
+    return this.isVerificationMode && (this.workflowState.isObjection || !!this.remarksReadOnly);
   }
 
   get showActionButtons(): boolean {
-    return this.isVerificationMode && this.verificationStatus === 'pending';
+    return this.isVerificationMode &&
+      this.workflowState.canCurrentUserAct &&
+      !this.isRefreshingVerification &&
+      !this.verificationRefreshFailed;
   }
 
   get verificationStatusLabel(): string {
-    if (this.verificationStatus === 'objection' || this.verificationStatusId === 7) {
-      return 'Objection';
-    }
-    if (this.verificationStatusId === 3) {
-      return 'Approved by Senior Assistant';
-    }
-    if (this.verificationStatusId === 4) {
-      return 'Approved by Superintendent';
-    }
-    if (this.verificationStatusId === 2) {
-      return 'Approved by Clerk';
-    }
-    return 'Pending';
+    return this.workflowState.statusLabel;
   }
 
   get verificationStatusClass(): string {
-    if (this.verificationStatus === 'objection' || this.verificationStatusId === 7) {
-      return 'bg-danger-subtle text-danger';
-    }
-    if (this.verificationStatusId === 2 || this.verificationStatusId === 3 || this.verificationStatusId === 4) {
-      return 'bg-success-subtle text-success';
-    }
- return 'bg-warning-subtle text-warning-emphasis';
+    return this.workflowState.badgeClass;
+  }
+
+  private loadApplicationStatuses(): void {
+    this.commonService.getApplicationStatuses().subscribe({
+      next: (res: any) => {
+        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        const map: Record<number, string> = {};
+        list.forEach((item: any) => {
+          const id = Number(item?.applicationStatusId ?? item?.ApplicationStatusId);
+          const name = String(item?.applicationStatusName ?? item?.ApplicationStatusName ?? '').trim();
+          if (Number.isFinite(id) && name) {
+            map[id] = name;
+          }
+        });
+        this.statusMasterNames = map;
+        this.setVerificationStatus(
+          this.verificationStatusId,
+          this.propertyData?.statusName ?? this.propertyData?.StatusName
+        );
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        // Fallback labels in resolveTransferWorkflowState remain active
+      },
+    });
+  }
+
+  private loadTransferRecordById(targetId: number, createdBy: string): void {
+    this.isRefreshingVerification = true;
+    this.verificationRefreshFailed = false;
+    this.transferService.GetTransferPropertyVerification(createdBy, '', '0', 0, 0).subscribe({
+      next: (res: any) => {
+        if (res?.success === false || res?.Success === false) {
+          this.finishVerificationRefresh(false);
+          return;
+        }
+        const list = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+        const match = list.find((item: any) => Number(item?.id ?? item?.Id) === targetId);
+        if (match) {
+          this.patchTransferData(match);
+        }
+        this.finishVerificationRefresh(!!match);
+      },
+      error: (error: unknown) => {
+        console.error('Error refreshing transfer verification data:', error);
+        this.finishVerificationRefresh(false);
+      },
+    });
+  }
+
+  private finishVerificationRefresh(loaded: boolean): void {
+    this.isRefreshingVerification = false;
+    this.verificationRefreshFailed = !loaded;
+    this.cdr.detectChanges();
   }
 
   patchTransferData(d: any): void {
@@ -460,28 +518,9 @@ export class TransferProperty implements OnInit {
     this.verificationId = Number(d.id ?? d.Id ?? 0) || null;
 
     const rawStatusId = d.statusId ?? d.StatusId ?? d.status ?? d.Status ?? d.applicationStatusId ?? d.ApplicationStatusId;
-    const statusName = String(d.statusName ?? d.StatusName ?? '').toLowerCase();
-    const statusId = Number(rawStatusId);
+    const statusName = String(d.statusName ?? d.StatusName ?? '');
     this.remarksReadOnly = d.remarks ?? d.Remarks ?? '';
-    this.setVerificationStatus(
-      Number.isFinite(statusId) && rawStatusId !== null && rawStatusId !== undefined
-        ? statusId
-        : statusName.includes('objection') || statusName.includes('reject')
-          ? 7
-          : statusName.includes('superintendent')
-            ? 4
-            : statusName.includes('senior assistant')
-              ? 3
-              : statusName.includes('clerk')
-                ? 2
-                : statusName.includes('verified') || statusName.includes('approved')
-                  ? this.getVerificationRole() === 'Superintendent'
-                    ? 4
-                    : this.getVerificationRole() === 'Senior Assistant'
-                      ? 3
-                      : 2
-                  : 1
-    );
+    this.setVerificationStatus(rawStatusId, statusName);
 
     const transferTypeId = d.transferTypeID ?? d.transferTypeId ?? '';
     this.selectedTransferType = transferTypeId !== '' && transferTypeId !== null && transferTypeId !== undefined
@@ -557,6 +596,7 @@ export class TransferProperty implements OnInit {
       this.propertyForm.disable({ emitEvent: false });
     }
 
+    if (!this.isVerificationMode) {
     const tasks: Record<string, any> = {};
     if (districtId) tasks['marketCommittees'] = this.service.getPropertyMandiBranchesByDistrict(districtId);
     if (branchId) tasks['mandis'] = this.service.getPropertyMandiBranchesByBranchId(branchId);
@@ -579,6 +619,7 @@ export class TransferProperty implements OnInit {
           this.cdr.detectChanges();
         },
       });
+      }
     }
 
     const applicantId = String(d.createdBy || d.applicantId || this.route.snapshot.queryParams['createdBy'] || '').trim();
@@ -659,23 +700,22 @@ export class TransferProperty implements OnInit {
 
   handleReject(): void {
     this.onDecisionChange('reject');
-    
 
     if (this.remarksControl.invalid) {
       this.showValidationHint = true;
       return;
     }
 
+    const returnTarget = this.workflowState.previousRole || 'the previous level';
     this.confirmationService.confirm({
       header: 'Confirm Rejection',
-      message: 'Are you sure you want to reject this transfer property verification?',
+      message: `Are you sure you want to reject this transfer property verification and return it to ${returnTarget}?`,
       icon: 'fa-solid fa-circle-question text-danger fs-4 me-2',
       acceptLabel: 'Yes, Reject',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'btn btn-danger px-3',
       rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
       accept: () => {
-        this.toastr.success('Transfer property verification rejected successfully.', 'Rejected');
         this.submitVerificationDecision('sendback', this.remarksControl.value);
       },
     });
@@ -690,7 +730,7 @@ export class TransferProperty implements OnInit {
     this.submittingDecision = true;
     const userId = this.getSessionUserId();
     const role = this.getVerificationRole();
-    this.transferService. VerifyByClerkForTransfer({
+    this.transferService.VerifyByClerkForTransfer({
       id: this.verificationId,
       decision,
       remarks,
@@ -701,32 +741,21 @@ export class TransferProperty implements OnInit {
       allotteeCode: this.propertyForm.get('allotteeCode')?.value || '',
     }).subscribe({
       next: (res: any) => {
+        if (!(res?.success ?? res?.Success)) {
         this.submittingDecision = false;
-        if (!res?.success) {
-          this.toastr.error(res?.message || 'Unable to update transfer verification.', 'Error');
+          this.toastr.error(res?.message ?? res?.Message ?? 'Unable to update transfer verification.', 'Error');
           return;
         }
 
-        const statusId = decision === 'sendback'
-          ? 7
-          : role === 'Superintendent'
-            ? 4
-            : role === 'Senior Assistant'
-              ? 3
-              : 2;
-        this.remarksReadOnly = decision === 'sendback' ? remarks : '';
-        this.setVerificationStatus(statusId);
-        if (this.propertyData) {
-          this.propertyData.status = statusId;
-          this.propertyData.statusId = statusId;
-          this.propertyData.remarks = this.remarksReadOnly;
-        }
+        this.submittingDecision = false;
         this.activeDecision = null;
         this.toastr.success(
-          decision === 'approve' ? 'Transfer property approved.' : 'Transfer property returned with an objection.',
+          decision === 'approve'
+            ? 'Transfer property approved.'
+            : 'Transfer property returned with an objection.',
           decision === 'approve' ? 'Approved' : 'Objection'
         );
-        this.cdr.detectChanges();
+        this.goBackToVerification();
       },
       error: (error: any) => {
         this.submittingDecision = false;
@@ -740,52 +769,34 @@ export class TransferProperty implements OnInit {
     });
   }
 
-  private setVerificationStatus(statusId: number): void {
-    this.verificationStatusId = statusId;
-    const role = this.getVerificationRole();
-    if (statusId === 7) {
+  private setVerificationStatus(statusId: number | string | null | undefined, statusName?: string): void {
+    this.workflowState = resolveTransferWorkflowState(
+      statusId,
+      statusName,
+      this.loggedInApprovalRoles,
+      this.statusMasterNames
+    );
+    this.verificationStatusId = this.workflowState.statusId;
+    if (this.workflowState.isObjection) {
       this.verificationStatus = 'objection';
-    } else if (
-      statusId === 4 ||
-      (statusId === 3 && role !== 'Superintendent') ||
-      (statusId === 2 && role === 'Clerk')
-    ) {
-      this.verificationStatus = 'verified';
-    } else {
+    } else if (this.workflowState.canCurrentUserAct) {
       this.verificationStatus = 'pending';
+    } else {
+      this.verificationStatus = 'verified';
     }
+    this.activeDecision = null;
+    this.showValidationHint = false;
   }
 
-  private getVerificationRole(): 'Clerk' | 'Senior Assistant' | 'Superintendent' {
-    let role = '';
-    try {
-      const menus = sessionStorage.getItem('cp_menus');
-      if (menus) {
-        const user = JSON.parse(menus);
-        role = user?.profile?.roles?.[0] || user?.roles?.[0] || user?.role || '';
-      }
-    } catch (error) {
-      console.error('Error reading verification role:', error);
+  private getVerificationRole(): TransferApprovalRole {
+    if (
+      this.workflowState.pendingRole &&
+      this.workflowState.pendingRole !== 'User' &&
+      this.loggedInApprovalRoles.includes(this.workflowState.pendingRole)
+    ) {
+      return this.workflowState.pendingRole;
     }
-
-    role = role || sessionStorage.getItem('role') || '';
-    if (!role) {
-      try {
-        const session = JSON.parse(sessionStorage.getItem('cp_session') || '{}');
-        role = session?.role || session?.userRole || '';
-      } catch (error) {
-        console.error('Error reading verification role from session:', error);
-      }
-    }
-
-    const normalizedRole = role.toLowerCase().replace(/_/g, ' ');
-    if (normalizedRole.includes('superintendent')) {
-      return 'Superintendent';
-    }
-    if (normalizedRole.includes('senior assistant')) {
-      return 'Senior Assistant';
-    }
-    return 'Clerk';
+    return this.loggedInApprovalRoles[0] || 'Clerk';
   }
 
   goBackToVerification(): void {
