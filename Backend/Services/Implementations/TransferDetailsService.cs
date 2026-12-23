@@ -425,11 +425,11 @@ namespace Backend.Services.Implementations
             }
         }
 
-        public async Task<ApiResponse<List<UserDocumentDto>>>GetDocumentsByApplicantIdAsync(string applicantId, int? documentCategoryId)
+        public async Task<ApiResponse<List<UserDocumentDto>>>GetDocumentsByApplicantIdAsync(string applicantId,int transferId, int? documentCategoryId)
         {
             try
             {
-                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId && x.IsTransferDocument==true && x.IsActive == true &&  x.IsDeleted == false);
+                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId && x.TransferID == transferId && x.IsTransferDocument==true && x.IsActive == true &&  x.IsDeleted == false);
 
                 if (documentCategoryId.HasValue)
                 {
@@ -450,7 +450,8 @@ namespace Backend.Services.Implementations
                         FileSize = x.FileSize,
                         RelativePath = x.RelativePath,
                         FolderPath = x.FolderPath,
-                        ContentType = x.ContentType
+                        ContentType = x.ContentType,
+                        CreatedDate=x.CreatedDate
                     })
                     .ToListAsync();
 
