@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatPaginatorModule } from '@angular/material/paginator';
 import { PageEvent } from '@angular/material/paginator';
+import { finalize } from 'rxjs';
 import { Userservice } from '../../core/service/UserService/userservice';
 
 interface RegistrationRecord {
@@ -12,6 +13,7 @@ interface RegistrationRecord {
   allotteeName: string;
   approvalStatus: 'Approved' | 'Rejected' | 'Pending' | 'Objection' | 'Verified' | string;
   remarks: string;
+  applicationType: 'Ownership' | 'Transfer';
   rawData?: any;
 }
 
@@ -30,9 +32,13 @@ export class UserRegistrationStatus implements OnInit {
   pageSize = 10;
   pagedPropertyList: RegistrationRecord[] = [];
   registrationList: RegistrationRecord[] = [];
+  private ownershipRecords: RegistrationRecord[] = [];
+  private transferRecords: RegistrationRecord[] = [];
   filteredList: RegistrationRecord[] = [];
   isLoading = false;
   errorMessage: string | null = null;
+  private pendingRequests = 0;
+  private requestErrors: string[] = [];
 
   constructor(
     private router: Router,
@@ -41,43 +47,98 @@ export class UserRegistrationStatus implements OnInit {
   ) { }
 
   ngOnInit(): void {
+    this.requestErrors = [];
     this.getRegistrationList();
+    // this.getTransferDataList();
   }
 
   getRegistrationList(): void {
-    this.isLoading = true;
-    this.errorMessage = null;
+    this.startRequest();
 
-    this._userService.GetAllUserRegisterPropertyById().subscribe({
+    this._userService.GetAllUserRegisterPropertyById()
+      .pipe(finalize(() => this.finishRequest()))
+      .subscribe({
       next: (res: any) => {
         if (res?.success && Array.isArray(res.data)) {
-          this.registrationList = res.data.map((item: any) => ({
-            id:             item.id ?? 0,
-            propertyId:     item.propertyId ?? item.id ?? 0,
-            allotteeCode:   item.allotteeCode || item.propertyCode || '—',
-            allotteeName:   item.currentOwnerName || item.allotteeName || '—',
-            approvalStatus: item.applicationStatusName || (item.status === 1 ? 'Pending' : (item.status === 2 || item.status === 3 || item.status === 4 ? 'Verified' : (item.status === 7 ? 'Objection' : 'Pending'))),
-            remarks:        item.remarks ?? '',
-            rawData:        item,
-          }));
+            this.ownershipRecords = this.mapRecords(res.data, 'Ownership');
         } else {
-          this.registrationList = [];
+            this.ownershipRecords = [];
+          this.requestErrors.push('Ownership records returned an unexpected response.');
         }
-        this.applyFilters();
-        this.updatePagedList();
-        this.isLoading = false;
-        this.cdr.detectChanges();
+        this.refreshList();
       },
       error: (err: any) => {
         console.error('Error fetching registration list:', err);
-        this.errorMessage = 'Failed to load records. Please try again.';
-        this.registrationList = [];
-        this.filteredList = [];
-        this.pagedPropertyList = [];
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
+          this.ownershipRecords = [];
+          this.requestErrors.push('Failed to load ownership records.');
+          this.refreshList();
+        },
+      });
+  }
+
+//   getTransferDataList(): void {
+//     this.startRequest();
+// //here we have to change the service with actual srvice to get the data 
+//     this._userService.GetAllUserRegisterPropertyById()
+//       .pipe(finalize(() => this.finishRequest()))
+//       .subscribe({
+//         next: (res: any) => {
+//           if (res?.success && Array.isArray(res.data)) {
+//             this.transferRecords = this.mapRecords(res.data, 'Transfer');
+//           } else {
+//             this.transferRecords = [];
+//             this.requestErrors.push('Transfer records returned an unexpected response.');
+//           }
+//           this.refreshList();
+//         },
+//         error: (err: any) => {
+//           console.error('Error fetching transfer list:', err);
+//           this.transferRecords = [];
+//           this.requestErrors.push('Failed to load transfer records.');
+//           this.refreshList();
+//         },
+//       });
+//   }
+
+  private mapRecords(items: any[], applicationType: RegistrationRecord['applicationType']): RegistrationRecord[] {
+    return items.map((item: any) => ({
+      id: item.id ?? 0,
+      propertyId: item.propertyId ?? item.propertyID ?? item.id ?? 0,
+      allotteeCode: item.allotteeCode || item.propertyCode || '—',
+      allotteeName: item.currentOwnerName || item.allotteeName || '—',
+      approvalStatus: item.applicationStatusName || item.statusName || this.getApprovalStatus(item.status),
+      remarks: item.remarks ?? '',
+      applicationType,
+      rawData: item,
+    }));
+  }
+
+  private getApprovalStatus(status: any): string {
+    if (typeof status === 'string' && status.trim()) return status;
+    if (status === 1) return 'Pending';
+    if (status === 2 || status === 3 || status === 4) return 'Verified';
+    if (status === 7) return 'Objection';
+    return 'Pending';
+  }
+
+  private startRequest(): void {
+    this.pendingRequests++;
+    this.isLoading = true;
+  }
+
+  private finishRequest(): void {
+    this.pendingRequests--;
+    this.isLoading = this.pendingRequests > 0;
+    this.errorMessage = this.requestErrors.length > 0
+      ? this.requestErrors.join(' ')
+      : null;
+  this.cdr.detectChanges();
+  }
+
+  private refreshList(): void {
+    this.registrationList = [...this.ownershipRecords, ...this.transferRecords];
+    this.applyFilters();
+    this.updatePagedList();
   }
 
   onSearch(): void {
@@ -161,7 +222,8 @@ export class UserRegistrationStatus implements OnInit {
   }
 
   onView(item: RegistrationRecord): void {
-    this.router.navigate(['/user-verification'], {
+    const route = item.applicationType === 'Transfer' ? '/transfer-property' : '/user-verification';
+    this.router.navigate([route], {
       queryParams: {
         mode:           'view',
         propertyCode:   item.allotteeCode,
@@ -176,7 +238,8 @@ export class UserRegistrationStatus implements OnInit {
   }
 
   onEdit(item: RegistrationRecord): void {
-    this.router.navigate(['/register-property'], {
+    const route = item.applicationType === 'Transfer' ? '/transfer-property' : '/register-property';
+    this.router.navigate([route], {
       queryParams: {
         mode:         'edit',
         propertyCode: item.allotteeCode,
