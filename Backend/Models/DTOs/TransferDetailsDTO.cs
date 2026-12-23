@@ -93,7 +93,7 @@ namespace Backend.Models.DTOs
         public string? ContentType { get; set; }
         public bool IsActive { get; set; } = true;
         public bool IsDeleted { get; set; } = false;
-        public DateTime CreatedDate { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedDate { get; set; }
         public string? CreatedBy { get; set; }
     }
 

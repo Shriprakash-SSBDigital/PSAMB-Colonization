@@ -80,9 +80,9 @@ namespace Backend.Controllers
         }
 
         [HttpGet("GetDocumentsByApplicantId")]
-        public async Task<IActionResult> GetDocumentsByApplicantId( [FromQuery] string applicantId,[FromQuery] int? documentCategoryId)
+        public async Task<IActionResult> GetDocumentsByApplicantId( [FromQuery] string applicantId,[FromQuery] int transferId,[FromQuery] int? documentCategoryId)
         {
-            var response = await _transferService.GetDocumentsByApplicantIdAsync(applicantId, documentCategoryId);
+            var response = await _transferService.GetDocumentsByApplicantIdAsync(applicantId, transferId, documentCategoryId);
 
             return Ok(response);
         }
