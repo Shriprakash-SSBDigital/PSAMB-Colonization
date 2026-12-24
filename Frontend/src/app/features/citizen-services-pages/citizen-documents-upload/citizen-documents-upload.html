@@ -1,0 +1,133 @@
+<section class="card border-0 rounded-3 shadow-sm mb-4">
+    <div class="card-header bg-success text-white border-bottom px-3 px-lg-4 py-3 rounded-top-3">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h5 class="fw-semibold mb-1 text-white">Required Documents</h5>
+            </div>
+            <span class="badge bg-light text-success rounded-pill px-3 py-2 fw-semibold">
+                {{ uploadedCount }} / {{ documents.length }} Uploaded
+            </span>
+        </div>
+    </div>
+
+    <div class="card-body p-1 p-lg-4 bg-white rounded-bottom-4">
+        <div *ngIf="loading" class="text-center py-4">
+            <div class="spinner-border text-success" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="text-secondary small mt-2 mb-0">
+                Loading required documents...
+            </p>
+        </div>
+
+        <div *ngIf="errorMessage && !loading"
+            class="alert alert-danger d-flex align-items-center justify-content-between gap-2 mb-0">
+            <span>{{ errorMessage }}</span>
+        </div>
+
+        <form *ngIf="!loading && documents.length" [formGroup]="uploadForm" (ngSubmit)="submitDocuments()">
+            <div formArrayName="documents">
+                <div *ngFor="let document of documents; let i = index"
+                    class="card border rounded-3 p-1 p-lg-4 mb-3 shadow-none" [ngClass]="{
+            'border-success': uploadedDocs[i],
+            'border-danger': (documentControls.at(i).invalid && (documentControls.at(i).touched || documentControls.at(i).dirty)) || uploadErrors[i]
+          }">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-lg-7">
+                            <div class="d-flex gap-3 align-items-start">
+                                <span
+                                    class="badge bg-success-subtle text-success rounded-3 d-inline-flex align-items-center justify-content-center fw-semibold fs-6 px-2 py-2 flex-shrink-0">
+                                    {{ i + 1 | number:'2.0' }}
+                                </span>
+                                <div class="flex-grow-1">
+                                    <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                                        <label class="fw-semibold text-dark mb-0">
+                                            {{ document.label }}
+                                            <span *ngIf="document.isRequired" class="text-danger">*</span>
+                                        </label>
+                                        <span *ngIf="!document.isRequired"
+                                            class="badge bg-light text-secondary border fw-normal">
+                                            Optional
+                                        </span>
+                                        <span *ngIf="uploadedDocs[i]"
+                                            class="badge bg-success-subtle text-success border border-success-subtle">
+                                            <i class="fa-solid fa-circle-check me-1"></i>Uploaded
+                                        </span>
+                                    </div>
+
+                                    <p *ngIf="document.description" class="text-secondary small mb-2">
+                                        {{ document.description }}
+                                    </p>
+
+                                    <div class="d-flex flex-wrap align-items-center gap-3 small text-secondary">
+                                        <span>
+                                            <i class="fa-regular fa-file me-1"></i>
+                                            Formats: {{ formatExtensions(document.allowedExtensions) }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5">
+                            <div class="bg-light border rounded-3 p-2">
+                                <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+                                    Upload Document
+                                </label>
+
+                                <div class="d-flex align-items-center gap-2">
+                                    <input #fileInput type="file"
+                                        class="form-control bg-light rounded-3 custom-input-color"
+                                        [accept]="document.allowedExtensions.join(',')" [disabled]="uploadingStates[i]"
+                                        (change)="onFileSelected($event, i)">
+
+                                    <button *ngIf="uploadedDocs[i]?.fileUrl" type="button"
+                                        class="btn btn-outline-success rounded-3 flex-shrink-0" title="View uploaded file"
+                                        (click)="viewUploadedFile(uploadedDocs[i].fileUrl)">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                </div>
+
+                                <!-- Uploading state -->
+                                <div *ngIf="uploadingStates[i]"
+                                    class="d-flex align-items-center gap-2 mt-2 text-success small">
+                                    <span class="spinner-border spinner-border-sm" role="status"></span>
+                                    <span>Uploading file...</span>
+                                </div>
+
+                                <!-- Validation & Upload Errors -->
+                                <div *ngIf="documentControls.at(i).touched || documentControls.at(i).dirty || uploadErrors[i]"
+                                    class="mt-2">
+                                    <small *ngIf="documentControls.at(i).hasError('required')"
+                                        class="text-danger d-block">
+                                        This document is required.
+                                    </small>
+                                    <small *ngIf="documentControls.at(i).hasError('invalidExtension')"
+                                        class="text-danger d-block">
+                                        Invalid file format. Allowed: {{ formatExtensions(document.allowedExtensions)
+                                        }}.
+                                    </small>
+                                    <small *ngIf="documentControls.at(i).hasError('maxSize')"
+                                        class="text-danger d-block">
+                                        File exceeds maximum size of {{ formatFileSize(document.maxFileSize) }}.
+                                    </small>
+                                    <small *ngIf="uploadErrors[i]" class="text-danger d-block">
+                                        {{ uploadErrors[i] }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Empty state -->
+        <div *ngIf="!loading && !documents.length && !errorMessage" class="text-center py-4">
+            <i class="fa-solid fa-folder-open text-secondary fs-2"></i>
+            <p class="text-secondary mb-0 mt-2">
+                No documents required for this service.
+            </p>
+        </div>
+    </div>
+</section>

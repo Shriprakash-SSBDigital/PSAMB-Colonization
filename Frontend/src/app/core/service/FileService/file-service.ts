@@ -8,7 +8,8 @@ export interface FileUploadPayload {
   documentCategoryId: number;
   documentTypeId: number;
   documentNumber: string;
-  sessionId: string;
+  isTransfer?: boolean;
+  sessionId: string | null;
 }
 
 @Injectable({
@@ -42,8 +43,41 @@ export class FileService {
     formData.append('DocumentCategoryId', String(payload.documentCategoryId));
     formData.append('DocumentTypeId', String(payload.documentTypeId));
     formData.append('DocumentNumber', payload.documentNumber);
-    formData.append('SessionId', payload.sessionId);
+    formData.append('IsTransfer', String(payload.isTransfer ?? false));
+    formData.append('SessionId', this.resolveSessionId(payload.sessionId));
     return this.http.post<any>(`${this.baseUrl}/File/upload`, formData);
+  }
+
+  private resolveSessionId(sessionId: string | null | undefined): string {
+    const providedSessionId = String(sessionId ?? '').trim();
+    if (providedSessionId) {
+      return providedSessionId;
+    }
+
+    try {
+      const session = JSON.parse(sessionStorage.getItem('cp_session') || '{}');
+      const userId = session?.userId ?? session?.id;
+      if (userId !== undefined && userId !== null && String(userId).trim()) {
+        return String(userId).trim();
+      }
+    } catch {
+      // Continue to other stored user ID sources.
+    }
+
+    try {
+      const token = sessionStorage.getItem('token');
+      if (token) {
+        const claims = JSON.parse(atob(token.split('.')[1]));
+        const userId = claims?.nameid ?? claims?.sub ?? claims?.UserId ?? claims?.userId ?? claims?.IdentityUserId ?? claims?.id;
+        if (userId !== undefined && userId !== null && String(userId).trim()) {
+          return String(userId).trim();
+        }
+      }
+    } catch {
+      // Continue to session storage fallbacks.
+    }
+
+    return (sessionStorage.getItem('userId') || sessionStorage.getItem('registered_user_id') || '').trim();
   }
 }
 

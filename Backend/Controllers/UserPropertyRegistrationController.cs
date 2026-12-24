@@ -128,5 +128,13 @@ namespace Backend.Controllers
             return Ok(response);
         }
 
+        [HttpGet("GetOwnershipDocumentsByApplicantIdAsync")]
+        public async Task<IActionResult> GetOwnershipDocumentsByApplicantIdAsync([FromQuery] string userId, [FromQuery] int PropertyId, [FromQuery] string propertyCode)
+        {
+            var response = await _service.GetOwnershipDocumentsByApplicantIdAsync(userId, PropertyId, propertyCode);
+
+            return Ok(response);
+        }
+
     }
 }

@@ -48,7 +48,7 @@ namespace Backend.Models.DTOs
         public int DocumentCategoryId { get; set; }
         public int DocumentTypeId { get; set; }
         public string? DocumentNumber { get; set; }
-        public bool IsTransferDocument { get; set; } = false;
+        public bool IsTransfer { get; set; } = false;
 
         public string SessionId { get; set; } = string.Empty;
     }
@@ -84,7 +84,8 @@ namespace Backend.Models.DTOs
         public bool IsTransferDocument { get; set; } = false;
         public int? TransferID { get; set; }
 
-
+        public int? OwnerPropertyID { get; set; }
+        public string? OwnerPropertyCode { get; set; }
 
     }
 }

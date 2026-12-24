@@ -159,7 +159,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'role-management',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','Admin'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','Admin','SO'] },
             loadComponent: () =>
               import('../admin-pages/role-management/role-management')
                 .then((m) => m.RoleManagement),
@@ -195,6 +195,14 @@ import { RoleGuard } from '../../core/guards/role-guard';
             loadComponent: () =>
               import('../mandiwise-plot-balance/mandiwise-plot-balance')
                 .then((m) => m.MandiwisePlotBalance),
+          },
+          {
+            path: 'eservices',
+            canActivate: [RoleGuard],
+            data: { roles: ['User'] },
+            loadComponent: () =>
+              import('../citizen-services-pages/citizen-services-layout/citizen-services-layout')
+                .then((m) => m.CitizenServicesLayout),
           }
         ]
       }

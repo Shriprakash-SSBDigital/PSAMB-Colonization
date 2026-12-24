@@ -398,6 +398,80 @@ namespace Backend.Services.Implementations
                         return ApiResponse<bool>.Fail("Invalid decision");
                     }
                 }
+                else if (role.Equals("SO", StringComparison.OrdinalIgnoreCase) || role.Equals("Section Officer", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (record.Status == 9)
+                        return ApiResponse<bool>.Fail("Already verified by SO");
+
+                    if (dto.Decision == "approve")
+                    {
+                        record.Status = 9;
+                    }
+                    else if (dto.Decision == "reject")
+                    {
+                        record.Status = 8;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else if (dto.Decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+                else if (role.Equals("Superintendent", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (record.Status == 4)
+                        return ApiResponse<bool>.Fail("Already verified by Superintendent");
+
+                    if (dto.Decision == "approve")
+                    {
+                        record.Status = 4;
+                    }
+                    else if (dto.Decision == "reject")
+                    {
+                        record.Status = 8;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else if (dto.Decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+
+                else if (role.Equals("Deputy Director", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (record.Status == 4)
+                        return ApiResponse<bool>.Fail("Already verified by Deputy Director");
+
+                    if (dto.Decision == "approve")
+                    {
+                        record.Status = 5;
+                    }
+                    else if (dto.Decision == "reject")
+                    {
+                        record.Status = 8;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else if (dto.Decision == "sendback")
+                    {
+                        record.Status = 7;
+                        record.Remarks = dto.Remarks;
+                    }
+                    else
+                    {
+                        return ApiResponse<bool>.Fail("Invalid decision");
+                    }
+                }
+
                 else
                 {
                     return ApiResponse<bool>.Fail("Invalid role for verification");
@@ -425,11 +499,11 @@ namespace Backend.Services.Implementations
             }
         }
 
-        public async Task<ApiResponse<List<UserDocumentDto>>>GetDocumentsByApplicantIdAsync(string applicantId, int? documentCategoryId)
+        public async Task<ApiResponse<List<UserDocumentDto>>>GetDocumentsByApplicantIdAsync(string applicantId,int transferId, int? documentCategoryId)
         {
             try
             {
-                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId &&x.IsActive == true &&  x.IsDeleted == false);
+                var query = _context.UserDocuments.AsNoTracking().Where(x =>x.CreatedBy == applicantId && x.TransferID == transferId && x.IsTransferDocument==true && x.IsActive == true &&  x.IsDeleted == false);
 
                 if (documentCategoryId.HasValue)
                 {
@@ -450,7 +524,8 @@ namespace Backend.Services.Implementations
                         FileSize = x.FileSize,
                         RelativePath = x.RelativePath,
                         FolderPath = x.FolderPath,
-                        ContentType = x.ContentType
+                        ContentType = x.ContentType,
+                        CreatedDate=x.CreatedDate
                     })
                     .ToListAsync();
 
@@ -543,103 +618,6 @@ namespace Backend.Services.Implementations
             {
                 return ApiResponse<TransferPropertySlotDto>.Fail(
                     "Error saving transfer slot: " + ex.Message);
-            }
-        }
-
-
-
-        public async Task<ApiResponse<bool>> VerifyByClerkForTransferProperty1(ClerkVerificationDto dto)
-        {
-            try
-            {
-                var record = await _context.TransferDetails.FirstOrDefaultAsync(x => x.ID == dto.Id);
-
-                if (record == null)
-                    return ApiResponse<bool>.Fail("Record not found");
-
-                if (string.IsNullOrWhiteSpace(dto.Decision))
-                    return ApiResponse<bool>.Fail("Decision is required");
-
-                string role = string.IsNullOrWhiteSpace(dto.Role) ? "Clerk" : dto.Role.Trim();
-
-                string decision = dto.Decision.Trim().ToLowerInvariant();
-
-                if ((decision == "sendback" || decision == "reject") && string.IsNullOrWhiteSpace(dto.Remarks))
-                {
-                    return ApiResponse<bool>.Fail("Remarks required");
-                }
-
-                if (role.Equals("Clerk", StringComparison.OrdinalIgnoreCase))
-                {
-                    bool isNewApplication = record.Status == 1;
-
-                    bool isSentBackBySuperintendent = false;
-
-                    if (record.Status == 7 &&
-                        !string.IsNullOrWhiteSpace(record.ModifiedBy))
-                    {
-                           var lastActionRole = await (from ur in _context.Set<IdentityUserRole<string>>()
-                                            join r in _context.Set<IdentityRole>()
-                                                on ur.RoleId equals r.Id
-                                            where ur.UserId == record.ModifiedBy
-                                            select r.Name
-                                        ).FirstOrDefaultAsync();
-                    }
-
-                    if (!isNewApplication && !isSentBackBySuperintendent)
-                    {
-                        return ApiResponse<bool>.Fail(
-                            "Application is not pending for Clerk verification");
-                    }
-
-                    if (decision == "approve")
-                    {
-                        record.Status = 2;
-                        record.Remarks = null;
-                    }
-                    else if (decision == "sendback")
-                    {
-                        record.Status = 7;
-                        record.Remarks = dto.Remarks;
-                    }
-                    else
-                    {
-                        return ApiResponse<bool>.Fail("Invalid decision");
-                    }
-                }
-
-                else if (role.Equals("Senior Assistant", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (decision == "approve")
-                    {
-                        record.Status = 3;
-                        record.Remarks = null;
-                    }
-                    else if (decision == "sendback")
-                    {
-                        record.Status = 7;
-                        record.Remarks = dto.Remarks;
-                    }
-                    else
-                    {
-                        return ApiResponse<bool>.Fail("Invalid decision");
-                    }
-                }
-                else
-                {
-                    return ApiResponse<bool>.Fail("Invalid role for verification");
-                }
-
-                record.ModifiedBy = dto.ModifiedBy;
-                record.ModifiedDate = DateTime.Now;
-
-                await _context.SaveChangesAsync();
-
-                return ApiResponse<bool>.Ok(true, "Action completed successfully");
-            }
-            catch (Exception ex)
-            {
-                return ApiResponse<bool>.Fail(ex.Message);
             }
         }
 

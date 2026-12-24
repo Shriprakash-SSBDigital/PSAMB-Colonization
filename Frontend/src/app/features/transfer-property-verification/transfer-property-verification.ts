@@ -6,10 +6,16 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { ToastrService } from 'ngx-toastr';
-import { TransferService } from '../../core/service/TransferService/transfer-service';
+import {
+  getLoggedInApprovalRoles,
+  getTransferStageIndex,
+  resolveTransferWorkflowState,
+  TransferService,
+} from '../../core/service/TransferService/transfer-service';
 
 interface TransferPropertyModel {
   id: number;
+  propertyId: number | null;
   createdBy: string | number | null;
   propertyCode : string;
   ownerName: string;
@@ -68,6 +74,7 @@ export class TransferPropertyVerification implements OnInit {
   slotDate = '';
   slotTime = '';
   slotSubmitted = false;
+  isSlotSubmitting = false;
   readonly minSlotDate = new Date().toISOString().split('T')[0];
 
   ngOnInit(): void {
@@ -106,6 +113,9 @@ export class TransferPropertyVerification implements OnInit {
 
           return {
             id: Number(item.id ?? item.Id ?? 0),
+            propertyId: item.propertyId == null && item.PropertyId == null
+              ? null
+              : Number(item.propertyId ?? item.PropertyId),
             createdBy: item.createdBy ?? item.CreatedBy ?? null,
             propertyCode: propertyNumber == null ? 'N/A' : String(propertyNumber),
             ownerName: item.currentOwnerName ?? item.CurrentOwnerName ?? 'N/A',
@@ -170,13 +180,25 @@ export class TransferPropertyVerification implements OnInit {
   }
 
   private mapStatus(statusName: string | null | undefined, statusId: number | string | null | undefined): string {
-    if (statusName && Number.isNaN(Number(statusName))) {
-      return statusName;
+    const workflow = resolveTransferWorkflowState(statusId, statusName);
+    if (workflow.isObjection) return 'Objection';
+    if (workflow.isFinalState) return 'Verified';
+
+    if (workflow.canCurrentUserAct) {
+      return 'Pending';
     }
 
-    const status = Number(statusId);
-    if (status === 7) return 'Objection';
-    if (status === 2 || status === 3 || status === 4) return 'Verified';
+    const userRoles = getLoggedInApprovalRoles();
+    if (workflow.pendingRole && workflow.pendingRole !== 'User' && userRoles.length > 0) {
+      const pendingStageIndex = getTransferStageIndex(workflow.pendingRole);
+      const hasPassedCurrentUserStage = userRoles.some((role) => {
+        const roleIndex = getTransferStageIndex(role);
+        return roleIndex >= 0 && pendingStageIndex > roleIndex;
+      });
+      if (hasPassedCurrentUserStage) {
+        return 'Verified';
+      }
+    }
     return 'Pending';
   }
 
@@ -294,16 +316,60 @@ applyFilter(): void {
     this.isSlotModalOpen = false;
     this.selectedSlotProperty = null;
     this.slotSubmitted = false;
+    this.isSlotSubmitting = false;
   }
 
   createSlot(): void {
     this.slotSubmitted = true;
-    if (!this.slotDate || !this.slotTime) {
+    if (!this.slotDate || !this.slotTime || this.isSlotSubmitting) {
+      return;
+    }
+
+    const property = this.selectedSlotProperty;
+    if (
+      !property ||
+      property.propertyId === null ||
+      !Number.isFinite(property.propertyId) ||
+      property.propertyId <= 0 ||
+      !Number.isFinite(property.id) ||
+      property.id <= 0
+    ) {
+      this.toastr.error('Unable to create a slot because the transfer property details are missing.', 'Slot Not Created');
+      return;
+    }
+
+    this.isSlotSubmitting = true;
+    this.transferService.TransferSlotBooking({
+      propertyId: property.propertyId,
+      propertyCode: property.propertyCode,
+      transferID: property.id,
+      slotDate: this.slotDate,
+      slotTime: this.slotTime,
+      createdBy: this.getUserId(),
+      createdDate: new Date().toISOString(),
+    }).subscribe({
+      next: (response: any) => {
+        if (response?.success === false || response?.Success === false) {
+          this.toastr.error(
+            response.message ?? response.Message ?? 'Unable to create the transfer slot.',
+            'Slot Not Created'
+          );
+          this.isSlotSubmitting = false;
       return;
     }
 
     this.toastr.success(`Slot created for ${this.slotDate} at ${this.slotTime}.`, 'Slot Created');
     this.closeSlotModal();
+      },
+      error: (error: any) => {
+        console.error('Error creating transfer slot:', error);
+        this.toastr.error(
+          error?.error?.message ?? error?.error?.Message ?? 'Unable to create the transfer slot.',
+          'Slot Not Created'
+        );
+        this.isSlotSubmitting = false;
+      },
+    });
   }
 
   OpenTotalRegistration(): void {

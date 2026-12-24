@@ -165,6 +165,10 @@
   border-color: transparent;
 }
 
+.text-success{
+  color: var(--theme-primary) !important;
+}
+
 .btn-action-add:hover {
   background: var(--theme-forest-dark);
   color: #ffffff;

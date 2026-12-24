@@ -553,11 +553,26 @@
             @for (document of documents; track document.key) {
             <div class="col-12 col-lg-6">
               <div class="border rounded-3 bg-light p-3 h-100">
+                @if (isViewMode) {
+                <div class="d-flex align-items-center justify-content-between gap-2">
+                  <span class="small fw-semibold text-break" style="color: #064e3b; min-width: 0;">
+                    {{ document.label }}
+                  </span>
+                  @if (isDocumentUploaded(document.key)) {
+                  <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 rounded-2 text-nowrap"
+                    [disabled]="!getDocumentPath(document.key)"
+                    (click)="viewDocument(getDocumentPath(document.key), document.key + 'File')"
+                    [attr.aria-label]="'View ' + document.label" title="View Uploaded Document">
+                    <i class="fas fa-eye" aria-hidden="true"></i>
+                    <span class="d-none d-md-inline ms-1">View</span>
+                  </button>
+                  } @else {
+                  <span class="text-muted small text-nowrap">Not uploaded</span>
+                  }
+                </div>
+                } @else {
                 <div class="row g-3 align-items-center">
                   <div class="col-12 col-md-5">
-                    @if (isViewMode) {
-                    <span class="fw-semibold" style="color: #064e3b;">{{ document.label }}</span>
-                    } @else {
                     <div class="form-check">
                       <input class="form-check-input custom-checkbox-color" type="checkbox"
                         [id]="document.key + 'Selected'" [formControlName]="document.key + 'Selected'" />
@@ -566,27 +581,8 @@
                         {{ document.label }}
                       </label>
                     </div>
-                    }
                   </div>
                   <div class="col-12 col-md-7">
-                    @if (isViewMode) {
-                    @if (isDocumentUploaded(document.key)) {
-                    <div class="d-flex align-items-center gap-2">
-                      <span class="text-muted text-break flex-grow-1">
-                        {{ getDocumentPath(document.key) || 'Document path unavailable' }}
-                      </span>
-                      <button type="button" class="btn btn-sm btn-outline-success py-1 px-2 rounded-2 text-nowrap"
-                        [disabled]="!getDocumentPath(document.key)"
-                        (click)="viewDocument(getDocumentPath(document.key), document.key + 'File')"
-                        title="View Uploaded Document">
-                        <i class="fas fa-eye"></i>
-                        View
-                      </button>
-                    </div>
-                    } @else {
-                    <span class="text-muted">Not uploaded</span>
-                    }
-                    } @else {
                     <div class="d-flex align-items-center gap-2">
                       <input [id]="document.key + 'File'" type="file"
                         class="form-control bg-white rounded-3 custom-input-color" [accept]="allowedFileTypes"
@@ -607,9 +603,9 @@
                     @if (isInvalid(document.key + 'File')) {
                     <div class="invalid-feedback d-block">JPEG, JPG, PNG or PDF files only.</div>
                     }
-                    }
                   </div>
                 </div>
+                }
               </div>
             </div>
             }
@@ -639,9 +635,9 @@
     <div class="verification-container container-fluid px-0 pb-4">
       <form class="mt-3">
 
-        <!-- Read-only remarks: shown when status is Objection -->
-        <div class="card rounded-3 shadow-sm mb-3" *ngIf="showRemarksReadOnly">
+        <div class="card border rounded-3 shadow-sm mb-3" *ngIf="showRemarksReadOnly || showActionButtons">
           <div class="card-body p-3 p-md-4">
+            <div *ngIf="showRemarksReadOnly" class="mb-3">
             <div class="d-flex align-items-center gap-2 text-danger mb-2">
               <i class="fa-solid fa-triangle-exclamation"></i>
               <span class="fw-bold text-uppercase small">Verification Objection Remarks</span>
@@ -649,22 +645,17 @@
             <div class="bg-white border border-danger-subtle rounded-3 p-3 text-danger"
               style="min-height: 72px; white-space: pre-wrap; font-size: 0.95rem;">
               {{ remarksReadOnly || 'No remarks provided.' }}
-            </div>
           </div>
         </div>
 
-
-        <!-- Action buttons: shown only when status is Pending and not yet acted upon -->
-        <div class="card border rounded-3 shadow-sm" *ngIf="showActionButtons && !isAlreadyVerified">
-          <div class="card-body p-3 p-md-4">
-
+            <div *ngIf="showActionButtons">
             <div class="mb-3 custom-remarks" *ngIf="activeDecision === 'reject'">
               <label class="form-label fw-bold text-danger small mb-1 d-flex align-items-center gap-1">
                 Remarks <span class="text-danger">*</span>
               </label>
               <textarea class="form-control rounded-3" rows="3" [value]="remarksControl.value"
                 (input)="remarksControl.setValue($any($event.target).value)"
-                placeholder="Explain specifically what needs to be corrected by the applicant...">
+                placeholder="Explain specifically why this application is being returned...">
               </textarea>
               <div class="text-danger small mt-1" *ngIf="showValidationHint && remarksControl.invalid">
                 Please add at least 10 characters explaining the required corrections.
@@ -687,9 +678,9 @@
               </button>
             </div>
 
-            <!-- confirm dialog -->
             <p-confirmDialog [style]="{ width: '450px' }"></p-confirmDialog>
 
+            </div>
           </div>
         </div>
       </form>

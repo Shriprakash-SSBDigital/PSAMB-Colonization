@@ -1,0 +1,75 @@
+<form [formGroup]="transferForm" class="bg-white rounded-4 p-3 p-lg-4 mb-3 border shadow-sm">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div class="d-flex align-items-start gap-2">
+            <button type="button"
+              class="btn btn-outline-success rounded-3 d-flex align-items-center justify-content-center p-1 px-2"
+              (click)="goBack()"
+              aria-label="Go back"
+              title="Back">
+              <i class="fa-solid fa-arrow-left me-2"></i>Back
+            </button>
+            <div>
+              <h1 class="h4 fw-bold text-success mb-1 ms-2">
+                {{ header }}
+            </h1>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-4 col-lg-3">
+            <label class="form-label small text-dark fw-semibold text-uppercase mb-1">
+              Allottee Code <span class="text-danger">*</span>
+            </label>
+            <select class="form-select bg-light rounded-3 custom-input-color"
+              formControlName="allotteeCode"
+              (change)="onAllotteeCodeChange()">
+              <option value="" disabled>
+                {{ isLoadingAllotteeCodes ? 'Loading allottee codes...' : 'Select Allottee Code' }}
+              </option>
+              @for (code of allotteeCodes; track code) {
+                <option [value]="code">{{ code }}</option>
+              }
+            </select>
+          </div>
+        </div>
+</form>
+
+      <app-citizen-details
+        *ngIf="serviceId !== 12 && header !== 'Property Site Map / Approved Drawing'"
+        [allotteeCode]="selectedAllotteeCode"></app-citizen-details>
+
+      <app-citizen-service-form
+        *ngIf="serviceId !== 12 && header !== 'Property Site Map / Approved Drawing'"
+        [header]="header"
+        [serviceId]="serviceId"
+        [allotteeCode]="selectedAllotteeCode"
+        [sessionId]="sessionId">
+      </app-citizen-service-form>
+
+      <app-citizen-documents-upload
+        *ngIf="serviceId !== 12 && header !== 'Property Site Map / Approved Drawing'"
+        [serviceId]="serviceId"
+        [allotteeCode]="selectedAllotteeCode"
+        [sessionId]="sessionId">
+      </app-citizen-documents-upload>
+
+      <div *ngIf="serviceId !== 12 && header !== 'Property Site Map / Approved Drawing'"
+        class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-3 p-lg-4 d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+          <p class="small text-secondary mb-0">
+            Please verify all details and uploaded documents before final submission.
+          </p>
+          <button
+            type="button"
+            class="btn btn-success px-4 py-2 rounded-3 fw-semibold"
+            [disabled]="isSubmitting"
+            (click)="onFinalSubmit()">
+            <span *ngIf="isSubmitting" class="spinner-border spinner-border-sm me-2" role="status"></span>
+            {{ isSubmitting ? 'Submitting...' : 'Submit Application' }}
+          </button>
+        </div>
+      </div>
+
+      <app-citizen-service-property-site-map
+        *ngIf="serviceId === 12 || header === 'Property Site Map / Approved Drawing'">
+        
+      </app-citizen-service-property-site-map>

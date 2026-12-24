@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 export interface CitizenService {
   srNo: number;
   serviceName: string;
@@ -36,7 +37,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/permission-to-sell'
+      applyLink: '/eservices'
     },
     {
       srNo: 3,
@@ -45,7 +46,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/no-due-certificate'
+      applyLink: '/eservices'
     },
     {
       srNo: 4,
@@ -54,7 +55,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/loan-mortgage-permission'
+      applyLink: '/eservices'
     },
     {
       srNo: 5,
@@ -63,7 +64,7 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/lien-removal'
+      applyLink: '/eservices'
     },
     {
       srNo: 6,
@@ -72,20 +73,65 @@ export class CitizenServices implements OnInit {
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/change-ownership-sale-deed'
+      applyLink: '/eservices'
     },
     {
       srNo: 7,
-      serviceName: 'Change of Ownership (Gift Deed)',
+      serviceName: 'Change Of Ownership (By Family Settlement)',
       onlineCharges: ['Booth - 1800', 'Shop - 3600'],
       psambFees: 'No',
       cdFees: 'No',
       status: 'In Active',
-      applyLink: '/services/change-ownership-gift-deed'
-    }
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 8,
+      serviceName: 'Transfer of Allotment before Conveyance Deed',
+      onlineCharges: ['Booth - 1800', 'Shop - 3600'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 9,
+      serviceName: 'Change Of Ownership (Death Case Registered Will)',
+      onlineCharges: ['150'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 10,
+      serviceName: 'Change Of Ownership (Death Case UnRegistered Will)',
+      onlineCharges: ['150'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 11,
+      serviceName: 'Change Of Ownership (Death Case Without Will)',
+      onlineCharges: ['150'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
+    {
+      srNo: 12,
+      serviceName: 'Property Site Map / Approved Drawing',
+      onlineCharges: ['3540'],
+      psambFees: 'No',
+      cdFees: 'No',
+      status: 'In Active',
+      applyLink: '/eservices'
+    },
   ];
  
-  constructor() { }
+  constructor(private readonly router: Router) { }
  
   ngOnInit(): void {
   }
@@ -94,8 +140,12 @@ export class CitizenServices implements OnInit {
     if (!service.applyLink) {
       return;
     }
-    // this.router.navigate([service.applyLink]);
-    // console.log('Apply Now clicked for:', service.serviceName);
+    this.router.navigate([service.applyLink], {
+      queryParams: {
+        serviceId: service.srNo,
+        header: service.serviceName,
+      },
+    });
   }
 
   onPayNow(service: CitizenService): void {
