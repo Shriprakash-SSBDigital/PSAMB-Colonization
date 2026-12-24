@@ -491,7 +491,7 @@ namespace Backend.Services.Implementations
                     from profileph in pudd.DefaultIfEmpty()
 
                     join sid in _context.UserDocuments
-                     on application.ApplicantId equals sid.ApplicantId
+                     on application.IdentityUserId equals sid.CreatedBy
                      into sidd
                     from sid in sidd.DefaultIfEmpty()
 
