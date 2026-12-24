@@ -158,9 +158,8 @@
                                     </button>
 
                                     <button type="button" class="btn btn-action-icon"
-                                        [disabled]="property.status === 'Objection'"
-                                        (click)="setSlot(property)"
-                                        matTooltip="Create Slot" matTooltipPosition="above">
+                                        (click)="viewSlot(property)"
+                                        matTooltip="View Slot Booking" matTooltipPosition="above">
                                         <mat-icon>event</mat-icon>
                                     </button>
                                 </div>
@@ -187,17 +186,18 @@
     </mat-paginator>
 </div>
 
-<!-- Create Slot Modal -->
-<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true" *ngIf="isSlotModalOpen">
+<!-- View Slot Booking Modal -->
+<div class="modal fade show d-block" tabindex="-1" role="dialog" aria-modal="true"
+    *ngIf="isSlotDetailsModalOpen">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg rounded-3 overflow-hidden">
             <div class="modal-header slot-modal-header text-white py-3 px-4">
                 <h6 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2">
                     <mat-icon class="align-middle header-icon">event</mat-icon>
-                    <span>Create Slot</span>
+                    <span>Slot Booking Details</span>
                 </h6>
                 <button type="button" class="btn-close btn-close-white" aria-label="Close"
-                    (click)="closeSlotModal()"></button>
+                    (click)="closeSlotDetailsModal()"></button>
             </div>
 
             <div class="modal-body p-4 bg-white">
@@ -220,41 +220,30 @@
                 </div>
 
                 <div class="row g-3">
-                    <div class="col-12 col-sm-6">
-                        <label for="slotDateInput" class="form-label fw-semibold small text-dark mb-1">
-                            Select Date <span class="text-danger">*</span>
-                        </label>
-                        <input id="slotDateInput" type="date" class="form-control rounded-3 custom-input-color"
-                            [min]="minSlotDate" [(ngModel)]="slotDate"
-                            [class.is-invalid]="slotSubmitted && !slotDate" />
-                        <div class="invalid-feedback" *ngIf="slotSubmitted && !slotDate">
-                            Please select a date.
-                        </div>
+                    <div class="col-sm-4">
+                        <div class="small text-muted">Slot Token</div>
+                        <div class="fw-semibold">{{ slotDetails?.slotToken || '--' }}</div>
                     </div>
-
-                    <div class="col-12 col-sm-6">
-                        <label for="slotTimeInput" class="form-label fw-semibold small text-dark mb-1">
-                            Select Time <span class="text-danger">*</span>
-                        </label>
-                        <input id="slotTimeInput" type="time" class="form-control rounded-3 custom-input-color"
-                            [(ngModel)]="slotTime"
-                            [class.is-invalid]="slotSubmitted && !slotTime" />
-                        <div class="invalid-feedback" *ngIf="slotSubmitted && !slotTime">
-                            Please select a time.
-                        </div>
+                    <div class="col-sm-4">
+                        <div class="small text-muted">Date</div>
+                        <div class="fw-semibold">{{ slotDetails?.slotDate || '--' }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="small text-muted">Time</div>
+                        <div class="fw-semibold">{{ slotDetails?.slotTime || '--' }}</div>
                     </div>
                 </div>
+                <p class="small text-muted mt-3 mb-0">Slot details will be populated here.</p>
             </div>
 
-            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-end gap-2">
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-end">
                 <button type="button" class="btn btn-outline-secondary rounded-3 px-3 fw-semibold"
-                    [disabled]="isSlotSubmitting" (click)="closeSlotModal()">Cancel</button>
-                <button type="button" class="btn btn-create-slot rounded-3 px-4 fw-semibold"
-                    [disabled]="isSlotSubmitting" (click)="createSlot()">
-                    {{ isSlotSubmitting ? 'Creating...' : 'Create' }}
+                    (click)="closeSlotDetailsModal()">
+                    Close
                 </button>
             </div>
         </div>
     </div>
 </div>
-<div class="modal-backdrop fade show" *ngIf="isSlotModalOpen"></div>
+<div class="modal-backdrop fade show" *ngIf="isSlotDetailsModalOpen"
+    (click)="closeSlotDetailsModal()"></div>

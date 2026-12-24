@@ -29,6 +29,12 @@ interface TransferPropertyModel {
   transferRegistrationData?: Record<string, unknown>;
 }
 
+interface TransferSlotDetails {
+  slotToken: string;
+  slotDate: string;
+  slotTime: string;
+}
+
 @Component({
   selector: 'app-transfer-property-verification',
   standalone: true,
@@ -68,14 +74,9 @@ export class TransferPropertyVerification implements OnInit {
   selectedDistrict = 'All';
   selectedMandi = 'All';
 
-  // Slot Modal State
-  isSlotModalOpen = false;
+  isSlotDetailsModalOpen = false;
   selectedSlotProperty: TransferPropertyModel | null = null;
-  slotDate = '';
-  slotTime = '';
-  slotSubmitted = false;
-  isSlotSubmitting = false;
-  readonly minSlotDate = new Date().toISOString().split('T')[0];
+  slotDetails: TransferSlotDetails | null = null;
 
   ngOnInit(): void {
     this.loadTransferProperties();
@@ -304,72 +305,20 @@ applyFilter(): void {
     });
   }
 
-  setSlot(property?: TransferPropertyModel): void {
-    this.selectedSlotProperty = property ?? null;
-    this.slotDate = '';
-    this.slotTime = '';
-    this.slotSubmitted = false;
-    this.isSlotModalOpen = true;
+  viewSlot(property: TransferPropertyModel): void {
+    this.selectedSlotProperty = property;
+    this.slotDetails = {
+      slotToken: '',
+      slotDate: '',
+      slotTime: '',
+    };
+    this.isSlotDetailsModalOpen = true;
   }
 
-  closeSlotModal(): void {
-    this.isSlotModalOpen = false;
+  closeSlotDetailsModal(): void {
+    this.isSlotDetailsModalOpen = false;
     this.selectedSlotProperty = null;
-    this.slotSubmitted = false;
-    this.isSlotSubmitting = false;
-  }
-
-  createSlot(): void {
-    this.slotSubmitted = true;
-    if (!this.slotDate || !this.slotTime || this.isSlotSubmitting) {
-      return;
-    }
-
-    const property = this.selectedSlotProperty;
-    if (
-      !property ||
-      property.propertyId === null ||
-      !Number.isFinite(property.propertyId) ||
-      property.propertyId <= 0 ||
-      !Number.isFinite(property.id) ||
-      property.id <= 0
-    ) {
-      this.toastr.error('Unable to create a slot because the transfer property details are missing.', 'Slot Not Created');
-      return;
-    }
-
-    this.isSlotSubmitting = true;
-    this.transferService.TransferSlotBooking({
-      propertyId: property.propertyId,
-      propertyCode: property.propertyCode,
-      transferID: property.id,
-      slotDate: this.slotDate,
-      slotTime: this.slotTime,
-      createdBy: this.getUserId(),
-      createdDate: new Date().toISOString(),
-    }).subscribe({
-      next: (response: any) => {
-        if (response?.success === false || response?.Success === false) {
-          this.toastr.error(
-            response.message ?? response.Message ?? 'Unable to create the transfer slot.',
-            'Slot Not Created'
-          );
-          this.isSlotSubmitting = false;
-      return;
-    }
-
-    this.toastr.success(`Slot created for ${this.slotDate} at ${this.slotTime}.`, 'Slot Created');
-    this.closeSlotModal();
-      },
-      error: (error: any) => {
-        console.error('Error creating transfer slot:', error);
-        this.toastr.error(
-          error?.error?.message ?? error?.error?.Message ?? 'Unable to create the transfer slot.',
-          'Slot Not Created'
-        );
-        this.isSlotSubmitting = false;
-      },
-    });
+    this.slotDetails = null;
   }
 
   OpenTotalRegistration(): void {

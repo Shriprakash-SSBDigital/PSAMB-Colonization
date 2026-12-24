@@ -1,6 +1,6 @@
 import { Component, OnInit, HostListener, ChangeDetectorRef, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { finalize, forkJoin } from 'rxjs';
@@ -25,6 +25,14 @@ interface TransferType {
   transferTypeName: string;
 }
 
+interface TransferSlotProperty {
+  id: number;
+  propertyId: number | null;
+  propertyCode: string;
+  ownerName: string;
+  plotNumber: string;
+}
+
 export interface DocumentConfig {
   key: string;
   label: string;
@@ -34,7 +42,7 @@ export interface DocumentConfig {
 
 @Component({
   selector: 'app-transfer-property',
-  imports: [CommonModule, ReactiveFormsModule, ConfirmDialogModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, ConfirmDialogModule],
   standalone: true,
   templateUrl: './transfer-property.html',
   styleUrl: './transfer-property.scss',
@@ -227,6 +235,17 @@ export class TransferProperty implements OnInit {
   activeDecision: 'approve' | 'reject' | null = null;
   showValidationHint = false;
   submittingDecision = false;
+  isSlotModalOpen = false;
+  selectedSlotProperty: TransferSlotProperty | null = null;
+  slotDate = '';
+  slotTime = '';
+  slotSubmitted = false;
+  isSlotSubmitting = false;
+  readonly minSlotDate = new Date().toISOString().split('T')[0];
+
+  get canBookTransferSlots(): boolean {
+    return this.loggedInApprovalRoles.includes('Clerk');
+  }
 
   constructor(
     private fb: FormBuilder,
@@ -447,7 +466,8 @@ export class TransferProperty implements OnInit {
     return this.isVerificationMode &&
       this.workflowState.canCurrentUserAct &&
       !this.isRefreshingVerification &&
-      !this.verificationRefreshFailed;
+      !this.verificationRefreshFailed &&
+      !this.isSlotModalOpen;
   }
 
   get verificationStatusLabel(): string {
@@ -756,7 +776,11 @@ export class TransferProperty implements OnInit {
             : 'Transfer property returned with an objection.',
           decision === 'approve' ? 'Approved' : 'Objection'
         );
+        if (decision === 'approve' && role === 'Clerk' && this.canBookTransferSlots) {
+          this.openSlotModal();
+        } else {
         this.goBackToVerification();
+        }
       },
       error: (error: any) => {
         this.submittingDecision = false;
@@ -800,7 +824,114 @@ export class TransferProperty implements OnInit {
     return this.loggedInApprovalRoles[0] || 'Clerk';
   }
 
-  goBackToVerification(): void {
+  private buildSlotProperty(): TransferSlotProperty {
+    const data = this.propertyData ?? {};
+    const propertyId = data.propertyId ?? data.PropertyId;
+    return {
+      id: this.verificationId ?? Number(data.id ?? data.Id ?? 0),
+      propertyId: propertyId == null ? null : Number(propertyId),
+      propertyCode: String(
+        data.propertyCode ?? data.PropertyCode ?? data.allotteeCode ?? data.AllotteeCode ?? 'N/A'
+      ),
+      ownerName: String(data.currentOwnerName ?? data.CurrentOwnerName ?? data.allotteeName ?? 'N/A'),
+      plotNumber: String(data.plotNo ?? data.PlotNo ?? ''),
+    };
+  }
+
+  private openSlotModal(): void {
+    if (!this.canBookTransferSlots) {
+      return;
+    }
+
+    this.selectedSlotProperty = this.buildSlotProperty();
+    this.slotDate = '';
+    this.slotTime = '';
+    this.slotSubmitted = false;
+    this.isSlotModalOpen = true;
+  }
+
+  createSlot(): void {
+    this.slotSubmitted = true;
+    if (!this.canBookTransferSlots || !this.slotDate || !this.slotTime || this.isSlotSubmitting) {
+      return;
+    }
+
+    const property = this.selectedSlotProperty;
+    if (
+      !property ||
+      property.propertyId === null ||
+      !Number.isFinite(property.propertyId) ||
+      property.propertyId <= 0 ||
+      !Number.isFinite(property.id) ||
+      property.id <= 0
+    ) {
+      this.toastr.error('Unable to create a slot because the transfer property details are missing.', 'Slot Not Created');
+      return;
+    }
+
+    this.isSlotSubmitting = true;
+    this.transferService.TransferSlotBooking({
+      propertyId: property.propertyId,
+      propertyCode: property.propertyCode,
+      transferID: property.id,
+      slotDate: this.slotDate,
+      slotTime: this.slotTime,
+      createdBy: this.getSessionUserId(),
+      createdDate: new Date().toISOString(),
+    }).subscribe({
+      next: (response: any) => {
+        if (!(response?.success ?? response?.Success)) {
+          this.toastr.error(
+            response?.message ?? response?.Message ?? 'Unable to create the transfer slot.',
+            'Slot Not Created'
+          );
+          this.isSlotSubmitting = false;
+          return;
+        }
+
+        this.toastr.success(`Slot created for ${this.slotDate} at ${this.slotTime}.`, 'Slot Created');
+        this.closeSlotModal();
+        this.goBackToVerification();
+      },
+      error: (error: any) => {
+        console.error('Error creating transfer slot:', error);
+        this.toastr.error(
+          error?.error?.message ?? error?.error?.Message ?? 'Unable to create the transfer slot.',
+          'Slot Not Created'
+        );
+        this.isSlotSubmitting = false;
+      },
+    });
+  }
+
+  cancelSlotBooking(): void {
+    if (this.isSlotSubmitting) {
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Cancel Slot Booking',
+      message: 'Approval has succeeded, but no slot will be booked if you leave now. Continue?',
+      icon: 'fa-solid fa-circle-question text-warning fs-4 me-2',
+      acceptLabel: 'Yes, Leave',
+      rejectLabel: 'Continue Booking',
+      acceptButtonStyleClass: 'btn btn-warning px-3',
+      rejectButtonStyleClass: 'btn btn-outline-secondary px-3',
+      accept: () => {
+        this.closeSlotModal();
+        this.goBackToVerification();
+      },
+    });
+  }
+
+  private closeSlotModal(): void {
+    this.isSlotModalOpen = false;
+    this.selectedSlotProperty = null;
+    this.slotSubmitted = false;
+    this.isSlotSubmitting = false;
+  }
+
+  private goBackToVerification(): void {
     this.router.navigate(['/transfer-property-verification']);
   }
 
