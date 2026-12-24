@@ -21,6 +21,7 @@ interface OwnershipPropertyModel {
   status: string;
   registrationDate: string;
   registrationData?: Record<string, unknown>;
+  documentsLoading?: boolean;
 }
 
 @Component({
@@ -46,6 +47,7 @@ export class PropertyOwnershipVerification implements OnInit {
   ) { }
 
   isLoading = false;
+  documentsLoadError = '';
 
   searchText = '';
   selectedStatus = 'All';
@@ -327,13 +329,35 @@ export class PropertyOwnershipVerification implements OnInit {
   }
 
   viewDetails(property: OwnershipPropertyModel): void {
+    const applicantId = property.createdBy != null ? String(property.createdBy) : '';
+    if (!applicantId || !property.id) {
+      this.documentsLoadError = 'Unable to load documents because applicant or property details are missing.';
+      return;
+    }
+
+    this.documentsLoadError = '';
+    property.documentsLoading = true;
+    this.userService.GetOwnershipDocumentsByApplicantIdAsync(applicantId, property.id).subscribe({
+      next: (res: any) => {
+        property.documentsLoading = false;
+        if (!res?.success || !Array.isArray(res.data)) {
+          this.documentsLoadError = res?.message || 'Unable to load ownership documents. Please try again.';
+          return;
+        }
     this.router.navigate(['/user-verification'], {
       queryParams: { id: property.id, createdBy: property.createdBy },
-      state: { registrationData: property.registrationData },
-
+      state: {
+            registrationData: property.registrationData,
+            ownershipDocuments: res.data,
+          },
+        });
+      },
+      error: (err: any) => {
+        property.documentsLoading = false;
+        this.documentsLoadError = err?.error?.message || 'Unable to load ownership documents. Please try again.';
+        console.error('Error fetching ownership documents:', err);
+      }
     });
-    // console.log('data', property);
-
   }
 
   OpenTotalRegistration(): void {

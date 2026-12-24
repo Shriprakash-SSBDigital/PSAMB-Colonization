@@ -48,7 +48,10 @@ export class Userservice {
   GetVerifiedAllotteeCodes(userId: string): Observable<any> {
     return this.http
       .get<any>(`${this.baseUrl}/UserPropertyRegistration/GetVerifiedAllotteeCodes?userId=${encodeURIComponent(userId)}`)
+  }
 
+  GetOwnershipDocumentsByApplicantIdAsync(userId: string, PropertyId: number): Observable<any> {
+    return this.http.get<any>(`${this.baseUrl}/UserPropertyRegistration/GetOwnershipDocumentsByApplicantIdAsync?userId=${encodeURIComponent(userId)}&PropertyId=${PropertyId}`);
   }
 
 

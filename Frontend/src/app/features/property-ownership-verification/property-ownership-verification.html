@@ -35,6 +35,10 @@
         </div>
     </div>
 
+    <div class="alert alert-danger rounded-0 mb-0" *ngIf="documentsLoadError">
+        {{ documentsLoadError }}
+    </div>
+
     <div class="filter-bar px-3 py-3 px-md-4 bg-white border-bottom">
         <div class="row g-2 align-items-center">
 
@@ -149,8 +153,11 @@
                             <td class="text-center">
                                 <div class="action-stack d-flex justify-content-center gap-2">
                                     <button type="button" class="btn btn-action-icon" (click)="viewDetails(property)"
+                                        [disabled]="property.documentsLoading"
                                         matTooltip="View Details" matTooltipPosition="above">
-                                        <mat-icon>visibility</mat-icon>
+                                        <span *ngIf="property.documentsLoading" class="spinner-border spinner-border-sm"
+                                            role="status" aria-label="Loading documents"></span>
+                                        <mat-icon *ngIf="!property.documentsLoading">visibility</mat-icon>
                                     </button>
                                 </div>
                             </td>

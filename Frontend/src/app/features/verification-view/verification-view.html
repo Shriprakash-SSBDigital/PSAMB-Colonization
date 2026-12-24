@@ -119,7 +119,7 @@
               {{ doc.uploaded ? 'Uploaded' : 'Not Uploaded' }}
             </span>
           </div>
-          <button type="button" class="btn btn-sm btn-view-doc px-3" [disabled]="!doc.uploaded"
+          <button type="button" class="btn btn-sm btn-view-doc px-3" [disabled]="!doc.uploaded || !doc.fileUrl"
             (click)="viewDocument(doc)">
             <i class="fa-solid fa-eye me-1"></i>View
           </button>
@@ -214,27 +214,3 @@
     </div>
   </form>
 </div>
-
-<!-- ======================= DOCUMENT PREVIEW MODAL ======================= -->
-<!-- <div class="modal fade" [class.show]="previewDoc" [style.display]="previewDoc ? 'block' : 'none'" tabindex="-1"
-  *ngIf="previewDoc">
-  <div class="modal-dialog modal-lg modal-dialog-centered">
-    <div class="modal-content border-0 shadow-lg">
-      <div class="modal-header bg-brand text-white">
-        <h6 class="modal-title mb-0 fw-semibold">{{ previewDoc.label }}</h6>
-        <button type="button" class="btn-close btn-close-white" (click)="closePreview()"></button>
-      </div>
-      <div class="modal-body p-0" style="height: 70vh;">
-        <iframe *ngIf="isPdf(previewDoc)" [src]="previewDocSafeUrl || previewDoc.fileUrl" class="w-100 h-100 border-0"></iframe>
-        <img *ngIf="!isPdf(previewDoc)" [src]="previewDoc.fileUrl" class="w-100 h-100" style="object-fit: contain;">
-      </div>
-      <div class="modal-footer bg-light py-2">
-        <a class="btn btn-view-doc btn-sm px-3" [href]="previewDoc.fileUrl" [download]="previewDoc.fileName">
-          <i class="fa-solid fa-download me-1"></i>Download
-        </a>
-        <button type="button" class="btn btn-secondary btn-sm px-3" (click)="closePreview()">Close</button>
-      </div>
-    </div>
-  </div>
-</div> -->
-<!-- <div class="modal-backdrop fade show" *ngIf="previewDoc"></div> -->

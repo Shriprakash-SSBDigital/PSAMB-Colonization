@@ -853,11 +853,11 @@ namespace Backend.Services.Implementations
             }
         }
 
-        public async Task<ApiResponse<List<UserDocumentDto>>> GetOwnershipDocumentsByApplicantIdAsync(string userId, int propertyId, string propertyCode)
+        public async Task<ApiResponse<List<UserDocumentDto>>> GetOwnershipDocumentsByApplicantIdAsync(string userId, int propertyId)
         {
             try
             {
-                var query = _context.UserDocuments.AsNoTracking().Where(x => x.CreatedBy == userId && x.OwnerPropertyID == propertyId && x.OwnerPropertyCode == propertyCode && x.IsActive == true && x.IsDeleted == false);
+                var query = _context.UserDocuments.AsNoTracking().Where(x => x.CreatedBy == userId && x.OwnerPropertyID == propertyId && x.IsActive == true && x.IsDeleted == false);
 
                 var documents = await query.OrderByDescending(x => x.CreatedDate)
                     .Select(x => new UserDocumentDto

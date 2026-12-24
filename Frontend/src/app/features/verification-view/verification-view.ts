@@ -2,7 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Userservice } from '../../core/service/UserService/userservice';
 
 export interface UploadedDocument {
@@ -24,6 +23,12 @@ export interface DataField {
   isEmail?: boolean;
   isPhone?: boolean;
   fullWidth?: boolean;
+}
+
+interface OwnershipDocumentResponse {
+  documentTypeId: number;
+  originalFileName?: string | null;
+  relativePath: string;
 }
 
 type VerificationStatus = 'pending' | 'verified' | 'objection';
@@ -100,10 +105,7 @@ export class VerificationView implements OnInit {
   showValidationHint = false;
   remarksReadOnly = '';
   displayStatusText = '';
-  previewDoc: UploadedDocument | null = null;
-  previewDocSafeUrl: SafeResourceUrl | null = null;
   copiedField: string | null = null;
-  applicantID: any = null;
 
   isUserView = false;
   propertyDataLoaded = false;
@@ -111,6 +113,17 @@ export class VerificationView implements OnInit {
   // Populated from router state / queryParams
   private propertyId: number | null = null;
   private userRole = '';
+  private ownershipDocuments: OwnershipDocumentResponse[] = [];
+  private readonly ownershipDocumentKeys: Record<number, string> = {
+    1: 'allotmentLetter',
+    2: 'lastPaymentReceipt',
+    3: 'noDueCertificate',
+    4: 'bForm',
+    5: 'conveyanceDeed',
+    6: 'saleDeed',
+    7: 'transferOrder',
+    8: 'legalHeirCertificate',
+  };
   apiError = '';
   apiSuccess = '';
 
@@ -120,8 +133,7 @@ export class VerificationView implements OnInit {
     private messageService: MessageService,
     private userService: Userservice,
     private route: ActivatedRoute,
-    private router: Router,
-    private sanitizer: DomSanitizer
+    private router: Router
   ) { }
 
   ngOnInit(): void {
@@ -137,15 +149,16 @@ export class VerificationView implements OnInit {
       if (!this.propertyId && params['id']) {
         this.propertyId = Number(params['id']);
       }
-      if (params['createdBy']) {
-        this.applicantID = Number(params['createdBy']);
-      }
     });
 
     // Read data passed via router state (from viewDetails click)
     const nav = this.router.getCurrentNavigation();
-    const state = nav?.extras?.state as { registrationData?: any } | undefined;
+    const state = nav?.extras?.state as {
+      registrationData?: any;
+      ownershipDocuments?: OwnershipDocumentResponse[];
+ } | undefined;
     const data = state?.registrationData ?? history.state?.registrationData;
+    this.ownershipDocuments = state?.ownershipDocuments ?? history.state?.ownershipDocuments ?? [];
 
     if (data) {
       this.propertyId = data.id ?? data.propertyId ?? null;
@@ -206,6 +219,7 @@ export class VerificationView implements OnInit {
 
   private bindData(d: any): void {
     this.propertyDataLoaded = true;
+    this.propertyId = Number(d.id ?? d.propertyId ?? this.propertyId) || null;
 
     // Header
     this.propertyCode = d.propertyCode || d.allotteeCode || '—';
@@ -299,8 +313,8 @@ export class VerificationView implements OnInit {
     ];
 
     const isDocUploaded = (val: any) =>
-      val === 1 || val === '1' || val === true || val === 'true' ||
-      (typeof val === 'string' && val.trim().length > 0 && val !== '0' && val !== 'false');
+      val === 1 || val === true ||
+      (typeof val === 'string' && ['1', 'true'].includes(val.trim().toLowerCase()));
 
     this.documents.forEach(doc => {
       let isUploaded = false;
@@ -342,8 +356,8 @@ export class VerificationView implements OnInit {
           isUploaded = isDocUploaded(d.aadhaarProof ?? d.idProofDoc ?? d.IdProofDoc);
           filePath = d.aadhaarProof ?? d.idProofDoc ?? d.IdProofDoc;
           break;
-        case 'passportProof':
-          isUploaded = isDocUploaded(d.passportProof ?? d.passportDocument ?? d.PassportDocument);
+        case 'panProof':
+          isUploaded = isDocUploaded(d.upload2 ?? d.Upload2);
           filePath = d.passportProof ?? d.passportDocument ?? d.PassportDocument;
           break;
       }
@@ -354,41 +368,16 @@ export class VerificationView implements OnInit {
       }
     });
 
-    // If user's createdBy / applicantId is available, fetch all uploaded documents for preview/download
-    const applicantId = d.createdBy || d.applicantId;
-    if (applicantId && Number(applicantId) > 0) {
-      this.userService.GetUserDocumentsByUserIDAsync(Number(applicantId)).subscribe({
-        next: (res: any) => {
-          if (res?.success && Array.isArray(res.data)) {
-            const docMap: Record<number, string> = {
-              1: 'allotmentLetter',
-              2: 'lastPaymentReceipt',
-              3: 'noDueCertificate',
-              4: 'bForm',
-              5: 'conveyanceDeed',
-              6: 'saleDeed',
-              7: 'transferOrder',
-              8: 'legalHeirCertificate',
-            };
-
-            res.data.forEach((item: any) => {
-              const key = docMap[item.documentTypeId];
+    this.ownershipDocuments.forEach(item => {
+      const key = this.ownershipDocumentKeys[item.documentTypeId];
               if (key) {
                 const doc = this.documents.find(x => x.key === key);
-                if (doc) {
-                  doc.uploaded = true;
+                if (doc?.uploaded) {
                   doc.fileName = item.originalFileName || `${doc.label}.pdf`;
-                  doc.fileUrl = this.formatFileUrl(item.fileUrl || item.relativePath);
+                  doc.fileUrl = this.formatFileUrl(item.relativePath);
                 }
               }
             });
-          }
-        },
-        error: (err: any) => {
-          console.error('Error fetching user documents:', err);
-        }
-      });
-    }
   }
 
   get remarksControl() {
@@ -460,71 +449,11 @@ export class VerificationView implements OnInit {
   }
 
   viewDocument(doc: UploadedDocument): void {
-    if (!doc.uploaded || !this.applicantID) {
+    if (!doc.uploaded || !doc.fileUrl) {
       return;
     }
 
-    // Keep the selected document while API request is in progress
-    this.previewDoc = { ...doc };
-    this.previewDocSafeUrl = null;
-
-    // Get the document URL from API using applicant ID
-    this.userService.GetUserDocumentsByUserIDAsync(this.applicantID).subscribe({
-      next: (res: any) => {
-        if (res?.success && res?.data) {
-          const docData = res.data.find(
-            (d: any) => d.key === doc.key
-          );
-
-          if (docData?.fileUrl) {
-
-            // Use the fileUrl returned by API
-            this.previewDoc = {
-              ...doc,
-              fileUrl: docData.fileUrl
-            };
-
-            // Keep the existing PDF preview functionality
-            const previewUrl = this.previewDoc.fileUrl;
-            if (previewUrl && this.isPdf(this.previewDoc)) {
-              this.previewDocSafeUrl =
-                this.sanitizer.bypassSecurityTrustResourceUrl(
-                  previewUrl
-                );
-            } else {
-              this.previewDocSafeUrl = null;
-            }
-
-          } else {
-            console.warn(
-              `Document with key "${doc.key}" not found in API response.`
-            );
-
-            this.previewDoc = null;
-            this.previewDocSafeUrl = null;
-          }
-        }
-      },
-
-      error: (err: any) => {
-        console.error(
-          'Error occurred while fetching user documents:',
-          err
-        );
-
-        this.previewDoc = null;
-        this.previewDocSafeUrl = null;
-      }
-    });
-  }
-
-  closePreview(): void {
-    this.previewDoc = null;
-    this.previewDocSafeUrl = null;
-  }
-
-  isPdf(doc: UploadedDocument | null): boolean {
-    return !!doc?.fileUrl && doc.fileUrl.toLowerCase().endsWith('.pdf');
+    window.open(doc.fileUrl, '_blank', 'noopener,noreferrer');
   }
 
   onDecisionChange(decision: 'approve' | 'sendback'): void {
