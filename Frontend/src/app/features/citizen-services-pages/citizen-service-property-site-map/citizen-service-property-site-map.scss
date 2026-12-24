@@ -1,0 +1,19 @@
+.site-map-form {
+  .form-label {
+    font-size: 0.80rem;
+    margin-bottom: 0.25rem;
+  }
+
+  textarea.form-control {
+    min-height: 4.4rem;
+  }
+}
+.btn-success,.bg-success{
+  background-color: var(--theme-primary)!important;
+}
+.text-success{
+  color: var(--theme-primary)!important;
+}
+input::placeholder{
+font-size: 0.80rem;
+}

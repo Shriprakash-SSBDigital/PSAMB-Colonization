@@ -62,7 +62,9 @@
         <div class="col-md-6 col-xl-3">
           <label class="form-label small text-dark fw-semibold text-uppercase invisible d-none d-md-block" aria-hidden="true">&nbsp;</label>
           <div>
-          <button type="submit" class="btn bg-success text-white rounded-3 w-50">Submit
+          <button type="submit" class="btn bg-success text-white rounded-3 w-50" [disabled]="isLoading">
+            <span *ngIf="isLoading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            {{ isLoading ? 'Loading...' : 'Submit' }}
           </button>
         </div>
         </div>
@@ -76,8 +78,9 @@
 
     <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h3 class="h5 fw-semibold mb-0" id="balance-results-heading">
-          Mandiwise Plot Balance Results
+        <h3 class="h5 fw-bold mb-0 text-white rounded-3 px-3 py-2 text-wrap text-break flex-grow-1 flex-md-grow-0"
+         id="balance-results-heading" style="min-width: 0;">
+         {{MandiName}} Balance: {{MandiTotalBalance}}
         </h3>
 
         <span class="badge bg-white text-success rounded-3 px-3 py-2">
@@ -96,13 +99,11 @@
 
           <thead>
             <tr>
-              <th scope="col" class="text-nowrap px-3 py-3">S.No.</th>
               <th scope="col" class="text-nowrap px-3 py-3">Allottee Code</th>
               <th scope="col" class="px-3 py-3">Allottee Name</th>
-              <th scope="col" class="text-end text-nowrap px-3 py-3">
-                Allotment Amount
-              </th>
-              <th scope="col" class="text-nowrap px-3 py-3">Allotment Date</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Total Due Pending</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Penality</th>
+              <th scope="col" class="text-nowrap px-3 py-3">Penal Interest</th>
               <th scope="col" class="text-end text-nowrap px-3 py-3">
                 Balance
               </th>
@@ -112,23 +113,92 @@
             </tr>
           </thead>
 
-          <tbody>
-            <tr>
-              <td colspan="7" class="text-center py-5">
-                <div class="d-flex flex-column align-items-center justify-content-center gap-2">
-                  <div class="text-success d-flex align-items-center justify-content-center">
-                    <i class="fa-solid fa-file-circle-exclamation fs-4"></i>
-                  </div>
-                  <h6 class="fw-semibold text-dark mb-0">
-                    No Records Found
-                  </h6>
-                </div>
-              </td>
-            </tr>
-          </tbody>
+           <tbody>
+      <tr *ngIf="isLoading">
+        <td colspan="7" class="text-center py-4" role="status" aria-live="polite">
+          <span class="spinner-border spinner-border-sm text-success me-2" aria-hidden="true"></span>
+          Loading plot balance data...
+        </td>
+      </tr>
+
+      <tr *ngIf="!isLoading && errorMessage">
+        <td colspan="7" class="text-center text-danger py-4">{{ errorMessage }}</td>
+      </tr>
+
+      <tr *ngFor="let a of mandiwiseBalanceList; let i = index">
+        <td>
+          <a
+            href="javascript:void(0)"
+            class="allottee-link fw-semibold"
+            data-bs-toggle="modal"
+            data-bs-target="#plotDetailModal"
+            (click)="viewAllotteeDetails(a)">
+            {{ a.allotteeCode }}
+          </a>
+        </td>
+
+        <td class="text-center">{{ a.allotteeName }}</td>
+        <td class="text-center">{{ a.totalDuePending }}</td>
+        <td class="text-center">{{ a.penality }}</td>
+        <td class="text-center">{{ a.penalInterest }}</td>
+        <td class="text-center">{{ a.balance }}</td>
+
+
+        <td>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-success"
+            (click)="generateNDC(a)">
+            NDC
+          </button>
+        </td>
+      </tr>
+
+      <tr *ngIf="!isLoading && !errorMessage && mandiwiseBalanceList.length === 0">
+        <td colspan="7" class="text-center py-4 text-muted">No plot balance records found.</td>
+      </tr>
+    </tbody>
 
         </table>
       </div>
     </div>
   </section>
 }
+
+<div class="mt-3 border-0 rounded-3 bg-white shadow-sm" *ngIf="isSubmitted && totalRecords > 0">
+    <mat-paginator [length]="totalRecords" [pageSize]="pageSize" [pageSizeOptions]="[10, 20, 50, 100,500,1000]"
+        [pageIndex]="pageIndex" [disabled]="isLoading" showFirstLastButtons (page)="onPageChange($event)">
+    </mat-paginator>
+</div>
+
+<!-- modal opens on the allotee code -->
+
+<div class="modal fade" id="plotDetailModal" tabindex="-1" aria-labelledby="plotDetailModalLabel" aria-hidden="true"
+    #plotDetailModal (hidden.bs.modal)="onModalClose()">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-3 shadow-lg">
+
+            <!-- Modal Header -->
+            <div class="modal-header bg-success text-white position-relative">
+                <div class="w-100 text-center">
+                    <h5 class="modal-title fw-bold mb-0" id="plotDetailModalLabel">
+                       Details of {{ selectedAllotteeCode }}
+                    </h5>
+                </div>
+                <button type="button" class="btn-close btn-close-white position-absolute end-0 me-3" data-bs-dismiss="modal"
+                    aria-label="Close" (click)="onModalClose()"></button>
+            </div>
+
+            <!-- here below we load the  property balance calculate component -->
+            <div class="modal-body p-3 p-lg-4">
+                @if (isPlotDetailModalOpen) {
+            <app-property-balance-calculate
+                    class="d-block"
+                [reusedComponent]="'mandiwiseplotbalance'"
+                [allotteeCode]="selectedAllotteeCode">
+            </app-property-balance-calculate>
+                }
+            </div>
+        </div>
+    </div>
+</div>

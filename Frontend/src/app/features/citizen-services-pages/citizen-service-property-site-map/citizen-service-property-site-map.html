@@ -1,0 +1,206 @@
+<form [formGroup]="siteMapForm" (ngSubmit)="onSubmit()" class="site-map-form">
+  <section class="card border-0 shadow-sm rounded-3 mb-3">
+    <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4">
+      <h2 class="h6 fw-semibold mb-0">Plot Details</h2>
+    </div>
+
+    <div class="card-body p-3 p-lg-4 bg-white rounded-bottom-4">
+      <div class="row g-3">
+        <div class="col-12 col-sm-4">
+          <label
+            for="branchName"
+            class="form-label small text-dark fw-semibold text-uppercase mb-1"
+          >
+            Branch Name
+          </label>
+          <input
+            id="branchName"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="branchName"
+            maxlength="100"
+            placeholder="Enter Branch Name"
+          />
+        </div>
+        <div class="col-12 col-sm-4">
+          <label for="mandiName" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Mandi Name
+          </label>
+          <input
+            id="mandiName"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="mandiName"
+            maxlength="100"
+            placeholder="Enter Mandi Name"
+          />
+        </div>
+        <div class="col-12 col-sm-4">
+          <label for="plotType" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Plot Type
+          </label>
+          <input
+            id="plotType"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="plotType"
+            maxlength="100"
+            placeholder="Enter Plot Type"
+          />
+        </div>
+        <div class="col-12 col-sm-4">
+          <label for="plotNo" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Plot No
+          </label>
+          <input
+            id="plotNo"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="plotNo"
+            maxlength="50"
+            placeholder="Enter Plot No"
+          />
+        </div>
+        <div class="col-12 col-sm-4">
+          <label for="plotSize" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Plot Size
+          </label>
+          <input
+            id="plotSize"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="plotSize"
+            maxlength="50"
+            placeholder="Enter Plot Size"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card border-0 shadow-sm rounded-3 mb-3">
+    <div class="card-header bg-success text-white rounded-top-3 py-3 px-3 px-lg-4">
+      <h2 class="h6 fw-semibold mb-0">Allottee Details</h2>
+    </div>
+
+    <div class="card-body p-3 p-lg-4 bg-white rounded-bottom-4">
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label
+            for="allotteeName"
+            class="form-label small text-dark fw-semibold text-uppercase mb-1"
+          >
+            Allottee Name
+          </label>
+          <input
+            id="allotteeName"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="allotteeName"
+            maxlength="100"
+            placeholder="Enter Allottee Name"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <label
+            for="fatherHusbandName"
+            class="form-label small text-dark fw-semibold text-uppercase mb-1"
+          >
+            Allottee Father's/Husband Name
+          </label>
+          <input
+            id="fatherHusbandName"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="fatherHusbandName"
+            maxlength="100"
+            placeholder="Enter Father's/Husband's Name"
+          />
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="mobileNo" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Mobile No
+          </label>
+          <input
+            id="mobileNo"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="tel"
+            inputmode="numeric"
+            maxlength="10"
+            formControlName="mobileNo"
+            [class.is-invalid]="siteMapForm.controls.mobileNo.invalid && siteMapForm.controls.mobileNo.touched"
+            placeholder="Enter Mobile Number"
+          />
+          <div
+            *ngIf="siteMapForm.controls.mobileNo.invalid && siteMapForm.controls.mobileNo.touched"
+            class="invalid-feedback"
+          >
+            Enter a 10-digit mobile number
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="emailId" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            Email Id
+          </label>
+          <input
+            id="emailId"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="email"
+            formControlName="emailId"
+            maxlength="100"
+            [class.is-invalid]="siteMapForm.controls.emailId.invalid && siteMapForm.controls.emailId.touched"
+            placeholder="Enter Email Id"
+          />
+          <div
+            *ngIf="siteMapForm.controls.emailId.invalid && siteMapForm.controls.emailId.touched"
+            class="invalid-feedback"
+          >
+            Enter a valid email
+          </div>
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="panNumber" class="form-label small text-dark fw-semibold text-uppercase mb-1">
+            PAN Number
+          </label>
+          <input
+            id="panNumber"
+            class="form-control bg-light rounded-3 custom-input-color"
+            type="text"
+            formControlName="panNumber"
+            maxlength="20"
+            placeholder="Enter PAN Number"
+          />
+        </div>
+        <div class="col-12">
+          <label
+            for="allotteeAddress"
+            class="form-label small text-dark fw-semibold text-uppercase mb-1"
+          >
+            Allottee Address
+          </label>
+          <textarea
+            id="allotteeAddress"
+            class="form-control bg-light rounded-3 custom-input-color"
+            rows="3"
+            formControlName="allotteeAddress"
+            maxlength="200"
+            placeholder="Enter Allottee Address"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="d-flex justify-content-end align-items-center gap-2 mb-4">
+    <button
+      type="button"
+      class="btn btn-outline-secondary px-4 py-2 rounded-3"
+      (click)="backRequested.emit()"
+    >
+      Back
+    </button>
+    <button type="submit" class="btn btn-success px-4 py-2 rounded-3 fw-semibold">
+      Submit &amp; Pay
+    </button>
+  </div>
+</form>

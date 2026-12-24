@@ -114,6 +114,8 @@ namespace Backend.Services.Implementations
                                 foreach (var doc in docsToLink)
                                 {
                                     doc.CreatedBy = applicantId;
+                                    doc.OwnerPropertyID = existing.KnowyourPropertyAllotteeId;
+                                    doc.OwnerPropertyCode = existing.AllotteeCode;
                                 }
                                 if (docsToLink.Any())
                                 {
@@ -190,6 +192,8 @@ namespace Backend.Services.Implementations
                         foreach (var doc in docsToLink)
                         {
                             doc.CreatedBy = applicantId;
+                            doc.OwnerPropertyID = entity.KnowyourPropertyAllotteeId;
+                            doc.OwnerPropertyCode = entity.AllotteeCode;
                         }
                         if (docsToLink.Any())
                         {
@@ -846,6 +850,40 @@ namespace Backend.Services.Implementations
             {
                 return ApiResponse<List<AllotteeCodeDto>>
                     .Fail($"Error fetching allottee codes: {ex.Message}");
+            }
+        }
+
+        public async Task<ApiResponse<List<UserDocumentDto>>> GetOwnershipDocumentsByApplicantIdAsync(string userId, int propertyId, string propertyCode)
+        {
+            try
+            {
+                var query = _context.UserDocuments.AsNoTracking().Where(x => x.CreatedBy == userId && x.OwnerPropertyID == propertyId && x.OwnerPropertyCode == propertyCode && x.IsActive == true && x.IsDeleted == false);
+
+                var documents = await query.OrderByDescending(x => x.CreatedDate)
+                    .Select(x => new UserDocumentDto
+                    {
+                        UserDocumentId = x.UserDocumentId,
+                        ApplicantId = x.ApplicantId,
+                        DocumentCategoryId = x.DocumentCategoryId,
+                        DocumentTypeId = x.DocumentTypeId,
+                        DocumentNumber = x.DocumentNumber,
+                        OriginalFileName = x.OriginalFileName,
+                        StoredFileName = x.StoredFileName,
+                        FileExtension = x.FileExtension,
+                        FileSize = x.FileSize,
+                        RelativePath = x.RelativePath,
+                        FolderPath = x.FolderPath,
+                        ContentType = x.ContentType,
+                        CreatedDate = x.CreatedDate
+                    })
+                    .ToListAsync();
+
+                return ApiResponse<List<UserDocumentDto>>.Ok(documents, "Documents fetched successfully.");
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<List<UserDocumentDto>>.Fail(
+                    "Error fetching documents: " + ex.Message);
             }
         }
     }

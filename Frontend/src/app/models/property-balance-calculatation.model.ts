@@ -102,9 +102,20 @@ export interface PropertyBalanceSummary {
   totalRecoverableAmount: number;
 }
 
+export interface PropertyBalanceCalculationSummary {
+  amountReceived25Percnt: number;
+  totalInstallmentDueAmount: number;
+  totalReceivedAmountwithout25Percent: number;
+  totalcalculatePenalInterest: number;
+  totalPenalityAmount: number;
+  totalPendingAmountInstallmentandPenality: number;
+  totalPendingAmountwithPenalInterest: number;
+}
+
 export interface PropertyBalanceResponse {
   propertyInfo: PropertyInfo;
   penaltyOrderDate?: string;
+  calculationSummaryResponses?: PropertyBalanceCalculationSummary;
   initialDeposits: ReceiptDetail[];
   dueInstallments: InstallmentDetail[];
   installmentReceipts: InstallmentReceipt[];
