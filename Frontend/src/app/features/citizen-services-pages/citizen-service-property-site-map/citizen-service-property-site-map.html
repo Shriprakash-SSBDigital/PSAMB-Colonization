@@ -18,6 +18,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="branchName"
+            maxlength="100"
             placeholder="Enter Branch Name"
           />
         </div>
@@ -30,6 +31,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="mandiName"
+            maxlength="100"
             placeholder="Enter Mandi Name"
           />
         </div>
@@ -42,6 +44,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="plotType"
+            maxlength="100"
             placeholder="Enter Plot Type"
           />
         </div>
@@ -54,6 +57,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="plotNo"
+            maxlength="50"
             placeholder="Enter Plot No"
           />
         </div>
@@ -66,6 +70,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="plotSize"
+            maxlength="50"
             placeholder="Enter Plot Size"
           />
         </div>
@@ -92,6 +97,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="allotteeName"
+            maxlength="100"
             placeholder="Enter Allottee Name"
           />
         </div>
@@ -107,6 +113,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="fatherHusbandName"
+            maxlength="100"
             placeholder="Enter Father's/Husband's Name"
           />
         </div>
@@ -117,10 +124,19 @@
           <input
             id="mobileNo"
             class="form-control bg-light rounded-3 custom-input-color"
-            type="text"
+            type="tel"
+            inputmode="numeric"
+            maxlength="10"
             formControlName="mobileNo"
+            [class.is-invalid]="siteMapForm.controls.mobileNo.invalid && siteMapForm.controls.mobileNo.touched"
             placeholder="Enter Mobile Number"
           />
+          <div
+            *ngIf="siteMapForm.controls.mobileNo.invalid && siteMapForm.controls.mobileNo.touched"
+            class="invalid-feedback"
+          >
+            Enter a 10-digit mobile number
+          </div>
         </div>
         <div class="col-12 col-md-4">
           <label for="emailId" class="form-label small text-dark fw-semibold text-uppercase mb-1">
@@ -131,8 +147,16 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="email"
             formControlName="emailId"
+            maxlength="100"
+            [class.is-invalid]="siteMapForm.controls.emailId.invalid && siteMapForm.controls.emailId.touched"
             placeholder="Enter Email Id"
           />
+          <div
+            *ngIf="siteMapForm.controls.emailId.invalid && siteMapForm.controls.emailId.touched"
+            class="invalid-feedback"
+          >
+            Enter a valid email
+          </div>
         </div>
         <div class="col-12 col-md-4">
           <label for="panNumber" class="form-label small text-dark fw-semibold text-uppercase mb-1">
@@ -143,6 +167,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             type="text"
             formControlName="panNumber"
+            maxlength="20"
             placeholder="Enter PAN Number"
           />
         </div>
@@ -158,6 +183,7 @@
             class="form-control bg-light rounded-3 custom-input-color"
             rows="3"
             formControlName="allotteeAddress"
+            maxlength="200"
             placeholder="Enter Allottee Address"
           ></textarea>
         </div>

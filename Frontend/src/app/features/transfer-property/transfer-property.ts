@@ -622,19 +622,16 @@ export class TransferProperty implements OnInit {
       }
     }
 
-    const applicantId = String(
-      d.applicantId ?? d.ApplicantId ?? d.createdBy ?? d.CreatedBy ??
-      this.route.snapshot.queryParams['applicantId'] ?? this.route.snapshot.queryParams['createdBy'] ?? ''
-    ).trim();
+    const userId = String(d.userId ?? d.UserId ?? '').trim();
     const transferId = Number(d.id ?? d.Id ?? d.transferId ?? d.TransferId ?? 0);
-    if (applicantId && Number.isSafeInteger(transferId) && transferId > 0) {
-      this.loadTransferDocuments(applicantId, transferId);
+    if (userId && Number.isSafeInteger(transferId) && transferId > 0) {
+      this.loadTransferDocuments(userId, transferId);
     }
 
     this.cdr.detectChanges();
   }
 
-  private loadTransferDocuments(applicantId: string, transferId: number): void {
+  private loadTransferDocuments(userId: string, transferId: number): void {
     const propertyDocReverseMap: Record<number, string> = {};
     Object.entries(this.documentTypeMap).forEach(([key, typeId]) => {
       propertyDocReverseMap[typeId] = key;
@@ -644,7 +641,7 @@ export class TransferProperty implements OnInit {
       5: 'panProof',
     };
 
-    this.transferService.GetTransferPropertyDocuments(applicantId, transferId).subscribe({
+    this.transferService.GetTransferPropertyDocuments(userId, transferId).subscribe({
       next: (res: any) => {
         if (!res?.success || !Array.isArray(res.data)) return;
         res.data.forEach((item: any) => {
@@ -1907,7 +1904,8 @@ export class TransferProperty implements OnInit {
         return;
       }
 
-      if (!this.sessionId) {
+      const uploadSessionId = this.sessionId || this.getSessionUserId();
+      if (!uploadSessionId) {
         this.toastr.error('User session is not available. Please try again.', 'Upload Error');
         return;
       }
@@ -1922,7 +1920,7 @@ export class TransferProperty implements OnInit {
         documentTypeId: typeId,
         documentNumber,
         isTransfer: true,
-        sessionId: this.sessionId,
+        sessionId: uploadSessionId,
       };
 
       this.fileService.UploadFile(payload).subscribe({

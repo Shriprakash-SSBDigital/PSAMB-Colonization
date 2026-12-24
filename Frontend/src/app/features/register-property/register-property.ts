@@ -1658,7 +1658,8 @@ export class RegisterProperty implements OnInit {
     }
 
     if (file && docKey && (this.documentTypeMap[docKey] || this.identificationDocumentMap[docKey])) {
-      if (!this.sessionId) {
+      const uploadSessionId = this.sessionId || this.getSessionUserId();
+      if (!uploadSessionId) {
         this.toastr.error('User session is not available. Please try again.', 'Upload Error');
         return;
       }
@@ -1698,7 +1699,7 @@ export class RegisterProperty implements OnInit {
         documentCategoryId: isIdentificationDocument ? 2 : 4,
         documentTypeId: typeId,
         documentNumber,
-        sessionId: this.sessionId,
+        sessionId: uploadSessionId,
       };
 
       this.uploadSubscriptions[docKey] = this.fileService.UploadFile(payload).subscribe({
