@@ -84,7 +84,8 @@ namespace Backend.Models.DTOs
         public bool IsTransferDocument { get; set; } = false;
         public int? TransferID { get; set; }
 
-
+        public int? OwnerPropertyID { get; set; }
+        public string? OwnerPropertyCode { get; set; }
 
     }
 }

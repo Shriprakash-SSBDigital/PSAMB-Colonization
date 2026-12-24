@@ -73,6 +73,12 @@ namespace Backend.Migrations
                     b.Property<string>("OriginalFileName")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OwnerPropertyCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("OwnerPropertyID")
+                        .HasColumnType("int");
+
                     b.Property<string>("RelativePath")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
