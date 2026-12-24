@@ -9,6 +9,7 @@ import { Userservice } from '../../../core/service/UserService/userservice';
 import { CitizenDetails } from '../citizen-details/citizen-details';
 import { CitizenDocumentsUpload } from '../citizen-documents-upload/citizen-documents-upload';
 import { CitizenServiceForm } from '../citizen-service-form/citizen-service-form';
+import { CitizenServicePropertySiteMap } from '../citizen-service-property-site-map/citizen-service-property-site-map';
 
 @Component({
   selector: 'app-citizen-services-layout',
@@ -19,6 +20,7 @@ import { CitizenServiceForm } from '../citizen-service-form/citizen-service-form
     CitizenDetails,
     CitizenServiceForm,
     CitizenDocumentsUpload,
+    CitizenServicePropertySiteMap
   ],
   templateUrl: './citizen-services-layout.html',
   styleUrl: './citizen-services-layout.scss',
