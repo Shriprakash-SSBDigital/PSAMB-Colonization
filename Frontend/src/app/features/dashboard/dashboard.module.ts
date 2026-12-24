@@ -63,7 +63,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'property-details',
             canActivate: [RoleGuard],
-            data: { roles: ['User', 'DEO', 'Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['User', 'DEO', 'Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../property-balance-calculate/property-balance-calculate')
                 .then((m) => m.PropertyBalanceCalculate),
@@ -79,7 +79,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'verification',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../../features/data-entry-operator-verification-view/data-entry-operator-verification-view')
                 .then((m) => m.DataEntryOperatorVerificationView),
@@ -87,7 +87,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'property-verification',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadChildren: () =>
               import('../property-verification/property-verification.module')
                 .then((m) => m.PropertyVerificationModule),
@@ -95,7 +95,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'user-verification',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','User'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','User','SO'] },
             loadChildren: () =>
               import('../verification-view/verification-view.module')
                 .then((m) => m.VerificationViewModule),
@@ -103,7 +103,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'property-ownership-verification',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../../features/property-ownership-verification/property-ownership-verification')
                 .then((m) => m.PropertyOwnershipVerification),
@@ -111,7 +111,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'mandi-wise-allotment-summary',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../../features/mandi-wise-allotment-summary/mandi-wise-allotment-summary')
                 .then((m) => m.MandiWiseAllotmentSummary),
@@ -119,7 +119,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'plot-wise-consolidate-details',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../../features/plot-wise-consolidate-details/plot-wise-consolidate-details')
                 .then((m) => m.PlotWiseConsolidateDetails),
@@ -127,7 +127,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'digitised-summary-report',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../../features/digitised-summary-report/digitised-summary-report')
                 .then((m) => m.DigitisedSummaryReport),
@@ -135,7 +135,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'plot-sold-unsold-report',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../../features/plot-sold-unsold-report/plot-sold-unsold-report')
                 .then((m) => m.PlotSoldUnsoldReport),
@@ -167,7 +167,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'transfer-property',
             canActivate: [RoleGuard],
-            data: { roles: ['User', 'Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['User', 'Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../transfer-property/transfer-property')
                 .then((m) => m.TransferProperty),
@@ -175,7 +175,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'transfer-property-verification',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../transfer-property-verification/transfer-property-verification')
                 .then((m) => m.TransferPropertyVerification),
@@ -191,7 +191,7 @@ import { RoleGuard } from '../../core/guards/role-guard';
           {
             path: 'mandiwise-plot-balance',
             canActivate: [RoleGuard],
-            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director'] },
+            data: { roles: ['Clerk', 'Senior Assistant', 'Superintendent', 'Deputy Director', 'Director','SO'] },
             loadComponent: () =>
               import('../mandiwise-plot-balance/mandiwise-plot-balance')
                 .then((m) => m.MandiwisePlotBalance),
