@@ -125,7 +125,11 @@ export class TransferPropertyVerification implements OnInit {
             mandiName: item.mandiName ?? item.MandiName ?? 'N/A',
             plotType: item.plotType ?? item.PlotType ?? 'N/A',
             plotNumber: String(item.plotNo ?? item.PlotNo ?? ''),
-            status: this.mapStatus(item.statusName ?? item.StatusName, statusId),
+            status: this.mapStatus(item.statusName ?? item.StatusName, statusId, {
+              roleName: item.roleName ?? item.RoleName ?? null,
+              modifiedUserName: item.modifiedUserName ?? item.ModifiedUserName ?? null,
+              label: item.label ?? item.Label ?? null,
+            }),
             registrationDate: item.createdDate ?? item.CreatedDate ?? '',
             transferRegistrationData: { ...item },
           };
@@ -180,9 +184,21 @@ export class TransferPropertyVerification implements OnInit {
       || '';
   }
 
-  private mapStatus(statusName: string | null | undefined, statusId: number | string | null | undefined): string {
-    const workflow = resolveTransferWorkflowState(statusId, statusName);
-    if (workflow.isObjection) return 'Objection';
+  private mapStatus(
+    statusName: string | null | undefined,
+    statusId: number | string | null | undefined,
+    context?: { roleName?: string | null; modifiedUserName?: string | null; label?: string | null }
+  ): string {
+    const workflow = resolveTransferWorkflowState(
+      statusId,
+      statusName,
+      getLoggedInApprovalRoles(),
+      undefined,
+      context
+    );
+    if (workflow.isObjection) {
+      return workflow.canCurrentUserAct ? 'Pending' : 'Objection';
+    }
     if (workflow.isFinalState) return 'Verified';
 
     if (workflow.canCurrentUserAct) {

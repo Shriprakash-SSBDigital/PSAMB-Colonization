@@ -8,26 +8,41 @@ export type TransferApprovalRole =
   | 'Senior Assistant'
   | 'SO'
   | 'Superintendent'
-  | 'Director';
+  | 'Deputy Director';
 
 export const TRANSFER_APPROVAL_HIERARCHY: readonly TransferApprovalRole[] = [
   'Clerk',
   'Senior Assistant',
   'SO',
   'Superintendent',
-  'Director',
+  'Deputy Director',
 ];
 
+// Matches actual backend status transitions in Backend/Services/Implementations/TransferDetailsService.cs:
+//   SubmitTransferAsync                -> 1 (Pending with Clerk)
+//   Clerk approve                      -> 2 (Pending with Senior Assistant)
+//   Senior Assistant approve           -> 3 (Pending with SO)
+//   SO approve                         -> 9 (Pending with Superintendent)
+//   Superintendent approve             -> 4 (Pending with Deputy Director)
+//   Deputy Director approve            -> 5 (Approved by Deputy Director; backend guard currently checks Status == 4)
+//   Any role sendback (objection)      -> 7 (Objection / Sent Back)
+//   SA/SO/Supt/DD reject               -> 8 (Rejected)
 export const TRANSFER_STATUS_ID = {
   PENDING_WITH_CLERK: 1,
   PENDING_WITH_SENIOR_ASSISTANT: 2,
   PENDING_WITH_SO: 3,
-  PENDING_WITH_SUPERINTENDENT: 4,
-  PENDING_WITH_DIRECTOR: 5,
-  APPROVED_BY_DIRECTOR: 6,
+  PENDING_WITH_SUPERINTENDENT: 9,
+  PENDING_WITH_DEPUTY_DIRECTOR: 4,
+  APPROVED_BY_DEPUTY_DIRECTOR: 5,
   OBJECTION_SENT_BACK: 7,
   REJECTED: 8,
 } as const;
+
+export interface TransferWorkflowContext {
+  roleName?: string | null;
+  modifiedUserName?: string | null;
+  label?: string | null;
+}
 
 export interface TransferWorkflowState {
   statusId: number;
@@ -93,11 +108,12 @@ export function getLoggedInUserRoles(): string[] {
 
 export function normalizeTransferApprovalRole(rawRole: string): TransferApprovalRole | null {
   const normalized = rawRole.trim().toLowerCase().replace(/_/g, ' ');
+  if (!normalized) return null;
   if (normalized.includes('clerk')) return 'Clerk';
   if (normalized.includes('senior assistant')) return 'Senior Assistant';
   if (normalized === 'so' || normalized.includes('section officer')) return 'SO';
   if (normalized.includes('superintendent')) return 'Superintendent';
-  if (normalized.includes('director')) return 'Director';
+  if (normalized.includes('deputy director')) return 'Deputy Director';
   return null;
 }
 
@@ -112,21 +128,46 @@ export function getTransferStageIndex(role: TransferApprovalRole): number {
   return TRANSFER_APPROVAL_HIERARCHY.indexOf(role);
 }
 
-  // Resolves the current workflow state from the status ID and logged-in roles.
+//   Clerk -> User
+//   Senior Assistant -> Clerk
+//   SO -> Senior Assistant
+//   Superintendent -> SO
+//   Deputy Director -> Superintendent
+export function getPreviousTransferRole(role: TransferApprovalRole): TransferApprovalRole | 'User' {
+  const idx = getTransferStageIndex(role);
+  if (idx <= 0) return 'User';
+  return TRANSFER_APPROVAL_HIERARCHY[idx - 1];
+}
+
+//  Returns the next level in the hierarchy for forward approval:
+//    Clerk -> Senior Assistant
+//    Senior Assistant -> SO
+//    SO -> Superintendent
+//    Superintendent -> Deputy Director
+//    Deputy Director -> null (end of current supported hierarchy)
+export function getNextTransferRole(role: TransferApprovalRole): TransferApprovalRole | null {
+  const idx = getTransferStageIndex(role);
+  if (idx < 0 || idx >= TRANSFER_APPROVAL_HIERARCHY.length - 1) return null;
+  return TRANSFER_APPROVAL_HIERARCHY[idx + 1];
+}
+
+
+//   Resolves the current workflow state strictly from the backend status ID,
 export function resolveTransferWorkflowState(
   rawStatusId: number | string | null | undefined,
   statusName?: string | null,
   loggedInRoles: TransferApprovalRole[] = getLoggedInApprovalRoles(),
-  statusMasterNames?: Record<number, string>
+  statusMasterNames?: Record<number, string>,
+  context?: TransferWorkflowContext
 ): TransferWorkflowState {
   let statusId = Number(rawStatusId);
   if (!Number.isFinite(statusId) || rawStatusId === null || rawStatusId === undefined || rawStatusId === '') {
     const s = (statusName || '').toLowerCase();
     if (s.includes('reject') && !s.includes('objection')) statusId = TRANSFER_STATUS_ID.REJECTED;
-    else if (s.includes('objection') || s.includes('sendback')) statusId = TRANSFER_STATUS_ID.OBJECTION_SENT_BACK;
-    else if (s.includes('director')) statusId = TRANSFER_STATUS_ID.APPROVED_BY_DIRECTOR;
-    else if (s.includes('superintendent')) statusId = TRANSFER_STATUS_ID.PENDING_WITH_DIRECTOR;
-    else if (s.includes('so')) statusId = TRANSFER_STATUS_ID.PENDING_WITH_SUPERINTENDENT;
+    else if (s.includes('objection') || s.includes('sendback') || s.includes('send back')) statusId = TRANSFER_STATUS_ID.OBJECTION_SENT_BACK;
+    else if (s.includes('deputy director')) statusId = TRANSFER_STATUS_ID.APPROVED_BY_DEPUTY_DIRECTOR;
+    else if (s.includes('superintendent')) statusId = TRANSFER_STATUS_ID.PENDING_WITH_DEPUTY_DIRECTOR;
+    else if (s.includes('section officer') || /\bso\b/.test(s)) statusId = TRANSFER_STATUS_ID.PENDING_WITH_SUPERINTENDENT;
     else if (s.includes('senior assistant')) statusId = TRANSFER_STATUS_ID.PENDING_WITH_SO;
     else if (s.includes('clerk')) statusId = TRANSFER_STATUS_ID.PENDING_WITH_SENIOR_ASSISTANT;
     else statusId = TRANSFER_STATUS_ID.PENDING_WITH_CLERK;
@@ -139,7 +180,6 @@ export function resolveTransferWorkflowState(
   let badgeClass = 'bg-warning-subtle text-warning-emphasis';
   let isFinalState = false;
   let isObjection = false;
-  let isReturnedToClerk = false;
 
   switch (statusId) {
     case TRANSFER_STATUS_ID.PENDING_WITH_CLERK:
@@ -163,32 +203,50 @@ export function resolveTransferWorkflowState(
     case TRANSFER_STATUS_ID.PENDING_WITH_SUPERINTENDENT:
       pendingRole = 'Superintendent';
       previousRole = 'SO';
-      nextRole = 'Director';
+      nextRole = 'Deputy Director';
       statusLabel = 'Approved by SO · Pending with Superintendent';
       break;
-    case TRANSFER_STATUS_ID.PENDING_WITH_DIRECTOR:
-      pendingRole = 'Director';
+    case TRANSFER_STATUS_ID.PENDING_WITH_DEPUTY_DIRECTOR:
+      pendingRole = 'Deputy Director';
       previousRole = 'Superintendent';
-      nextRole = 'Final Approval';
-      statusLabel = 'Approved by Superintendent · Pending with Director';
-      break;
-    case TRANSFER_STATUS_ID.APPROVED_BY_DIRECTOR:
-      pendingRole = null;
-      previousRole = 'Director';
       nextRole = null;
-      statusLabel = 'Approved by Director';
+      statusLabel = 'Approved by Superintendent · Pending with Deputy Director';
+      break;
+    case TRANSFER_STATUS_ID.APPROVED_BY_DEPUTY_DIRECTOR:
+      pendingRole = null;
+      previousRole = 'Deputy Director';
+      nextRole = null;
+      statusLabel = 'Approved by Deputy Director';
       badgeClass = 'bg-success-subtle text-success';
       isFinalState = true;
       break;
-    case TRANSFER_STATUS_ID.OBJECTION_SENT_BACK:
-      isReturnedToClerk = loggedInRoles.includes('Clerk');
-      pendingRole = isReturnedToClerk ? 'Clerk' : 'User';
-      previousRole = isReturnedToClerk ? 'User' : null;
-      nextRole = isReturnedToClerk ? 'Senior Assistant' : 'Clerk';
+    case TRANSFER_STATUS_ID.OBJECTION_SENT_BACK: {
+      // Backend stores Status = 7 for sendback across all roles without a dedicated PendingRole column.
+      // If the backend SP supplies roleName indicating who sent it back, route back one level.
+      const actorRole = context?.roleName ? normalizeTransferApprovalRole(context.roleName) : null;
+      if (actorRole) {
+        pendingRole = getPreviousTransferRole(actorRole);
+        if (pendingRole === 'User') {
+          previousRole = null;
+          nextRole = 'Clerk';
+          statusLabel = `Objection by ${actorRole} · Returned to User`;
+        } else {
+          previousRole = getPreviousTransferRole(pendingRole);
+          nextRole = getNextTransferRole(pendingRole);
+          statusLabel = `Objection by ${actorRole} · Returned to ${pendingRole}`;
+        }
+      } else {
+        // Fallback when backend response does not identify the objecting role
+        const isClerk = loggedInRoles.includes('Clerk');
+      pendingRole = isClerk ? 'Clerk' : 'User';
+      previousRole = isClerk ? 'User' : null;
+      nextRole = isClerk ? 'Senior Assistant' : 'Clerk';
       statusLabel = 'Objection';
+      }
       badgeClass = 'bg-danger-subtle text-danger';
       isObjection = true;
       break;
+    }
     case TRANSFER_STATUS_ID.REJECTED:
       pendingRole = null;
       previousRole = null;
@@ -199,10 +257,11 @@ export function resolveTransferWorkflowState(
       isObjection = true;
       break;
     default:
-      pendingRole = 'Clerk';
-      previousRole = 'User';
-      nextRole = 'Senior Assistant';
-      statusLabel = 'Pending';
+      // Unknown status: do not grant action buttons by default
+      pendingRole = null;
+      previousRole = null;
+      nextRole = null;
+      statusLabel = statusName?.trim() || `Status ${statusId}`;
       break;
   }
 
@@ -211,12 +270,12 @@ export function resolveTransferWorkflowState(
     statusLabel = masterLabel.trim();
   }
 
+  // Action button visibility is based strictly on the current pending stage & logged-in role,
   const canCurrentUserAct =
     !isFinalState &&
     pendingRole !== null &&
     pendingRole !== 'User' &&
-    loggedInRoles.includes(pendingRole) &&
-    (!isObjection || isReturnedToClerk);
+    loggedInRoles.includes(pendingRole);
 
   return {
     statusId,

@@ -15,6 +15,7 @@ import {
   TRANSFER_STATUS_ID,
   TransferApprovalRole,
   TransferService,
+  TransferWorkflowContext,
   TransferWorkflowState,
 } from '../../core/service/TransferService/transfer-service';
 import { FileService, FileUploadPayload } from '../../core/service/FileService/file-service';
@@ -540,7 +541,11 @@ export class TransferProperty implements OnInit {
     const rawStatusId = d.statusId ?? d.StatusId ?? d.status ?? d.Status ?? d.applicationStatusId ?? d.ApplicationStatusId;
     const statusName = String(d.statusName ?? d.StatusName ?? '');
     this.remarksReadOnly = d.remarks ?? d.Remarks ?? '';
-    this.setVerificationStatus(rawStatusId, statusName);
+    this.setVerificationStatus(rawStatusId, statusName, {
+      roleName: d.roleName ?? d.RoleName ?? null,
+      modifiedUserName: d.modifiedUserName ?? d.ModifiedUserName ?? null,
+      label: d.label ?? d.Label ?? null,
+    });
 
     const transferTypeId = d.transferTypeID ?? d.transferTypeId ?? '';
     this.selectedTransferType = transferTypeId !== '' && transferTypeId !== null && transferTypeId !== undefined
@@ -794,12 +799,22 @@ export class TransferProperty implements OnInit {
     });
   }
 
-  private setVerificationStatus(statusId: number | string | null | undefined, statusName?: string): void {
+  private setVerificationStatus(
+    statusId: number | string | null | undefined,
+    statusName?: string,
+    context?: TransferWorkflowContext
+  ): void {
+    const resolvedContext = context ?? {
+      roleName: this.propertyData?.roleName ?? this.propertyData?.RoleName ?? null,
+      modifiedUserName: this.propertyData?.modifiedUserName ?? this.propertyData?.ModifiedUserName ?? null,
+      label: this.propertyData?.label ?? this.propertyData?.Label ?? null,
+    };
     this.workflowState = resolveTransferWorkflowState(
       statusId,
       statusName,
       this.loggedInApprovalRoles,
-      this.statusMasterNames
+      this.statusMasterNames,
+      resolvedContext
     );
     this.verificationStatusId = this.workflowState.statusId;
     if (this.workflowState.isObjection) {
