@@ -19,6 +19,7 @@ export class MainLayout {
     '/login',
     '/new-login',
     '/new-signup',
+    '/devtools-detected',
   ]);
 
   private readonly currentUrl = toSignal(
@@ -98,6 +99,7 @@ export class MainLayout {
       '/transfer-application-status',
       '/mandiwise-plot-balance',
       '/eservices',
+      '/devtools-detected',
     ];
     return dashboardRoutes.some(
       (route) =>

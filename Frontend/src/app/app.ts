@@ -1,4 +1,5 @@
-import { Component, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
+import { DevtoolsGuardService } from './core/service/devtools-guard.service';
 
 @Component({
   selector: 'app-root',
@@ -6,6 +7,12 @@ import { Component, signal } from '@angular/core';
   standalone: false,
   styleUrl: './app.scss'
 })
-export class App {
+export class App implements OnInit {
   protected readonly title = signal('Frontend');
+
+  constructor(private readonly devtoolsGuardService: DevtoolsGuardService) {}
+
+  ngOnInit(): void {
+    this.devtoolsGuardService.start();
+  }
 }

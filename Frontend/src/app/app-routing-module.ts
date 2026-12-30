@@ -49,6 +49,12 @@ const routes: Routes = [
         .then(m => m.CitizenServices),
   },
   {
+    path: 'devtools-detected',
+    loadComponent: () =>
+      import('./shared/not-allowed/not-allowed.component')
+        .then(m => m.NotAllowedComponent),
+  },
+  {
     path: '',
     loadChildren: () =>
       import('./features/dashboard/dashboard.module')
