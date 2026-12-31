@@ -37,7 +37,7 @@
         <div class="form-group-custom">
             <label class="form-label-custom">First Name (ਪਹਿਲਾ ਨਾਂ) <span class="required-star">*</span></label>
             <input type="text" name="firstName" [(ngModel)]="signUpData.firstName" #firstName="ngModel"
-                class="form-input-custom" placeholder="Enter Name" required pattern="^[A-Za-z' -]+$"
+                class="form-input-custom" placeholder="Enter Name" required pattern="^[A-Za-z' \-]+$"
                 title="Only letters, spaces, hyphens and apostrophes allowed"
                 (ngModelChange)="onTextInput('firstName', $event)">
             <div class="error-message" *ngIf="firstName.invalid && (firstName.dirty || firstName.touched)">
@@ -50,7 +50,7 @@
         <div class="form-group-custom">
             <label class="form-label-custom">Last Name (ਆਖਰੀ ਨਾਂ)</label>
             <input type="text" name="lastName" [(ngModel)]="signUpData.lastName" #lastName="ngModel"
-                class="form-input-custom" placeholder="Enter Last Name" pattern="^[A-Za-z' -]*$"
+                class="form-input-custom" placeholder="Enter Last Name" pattern="^[A-Za-z' \-]*$"
                 title="Only letters, spaces, hyphens and apostrophes allowed"
                 (ngModelChange)="onTextInput('lastName', $event)">
             <div class="error-message" *ngIf="lastName.invalid && (lastName.dirty || lastName.touched)">
@@ -78,7 +78,7 @@
                 <label class="form-label-custom">Father's First Name <span class="required-star">*</span></label>
                 <input type="text" name="fatherFirstName" [(ngModel)]="signUpData.fatherFirstName"
                     #fatherFirstName="ngModel" class="form-input-custom" placeholder="Enter Father's First Name"
-                    required pattern="^[A-Za-z' -]+$" title="Only letters, spaces, hyphens and apostrophes allowed"
+                    required pattern="^[A-Za-z' \-]+$" title="Only letters, spaces, hyphens and apostrophes allowed"
                     (ngModelChange)="onTextInput('fatherFirstName', $event)">
                 <div class="error-message"
                     *ngIf="fatherFirstName.invalid && (fatherFirstName.dirty || fatherFirstName.touched)">
@@ -92,7 +92,7 @@
                 <label class="form-label-custom">Father's Last Name</label>
                 <input type="text" name="fatherLastName" [(ngModel)]="signUpData.fatherLastName"
                     #fatherLastName="ngModel" class="form-input-custom" placeholder="Enter Father's Last Name"
-                    pattern="^[A-Za-z' -]*$" title="Only letters, spaces, hyphens and apostrophes allowed"
+                    pattern="^[A-Za-z' \-]*$" title="Only letters, spaces, hyphens and apostrophes allowed"
                     (ngModelChange)="onTextInput('fatherLastName', $event)">
                 <div class="error-message"
                     *ngIf="fatherLastName.invalid && (fatherLastName.dirty || fatherLastName.touched)">
@@ -105,7 +105,7 @@
                 <label class="form-label-custom">Mother's First Name <span class="required-star">*</span></label>
                 <input type="text" name="motherFirstName" [(ngModel)]="signUpData.motherFirstName"
                     #motherFirstName="ngModel" class="form-input-custom" placeholder="Enter Mother's First Name"
-                    required pattern="^[A-Za-z' -]+$" title="Only letters, spaces, hyphens and apostrophes allowed"
+                    required pattern="^[A-Za-z' \-]+$" title="Only letters, spaces, hyphens and apostrophes allowed"
                     (ngModelChange)="onTextInput('motherFirstName', $event)">
                 <div class="error-message"
                     *ngIf="motherFirstName.invalid && (motherFirstName.dirty || motherFirstName.touched)">
@@ -119,7 +119,7 @@
                 <label class="form-label-custom">Mother's Last Name</label>
                 <input type="text" name="motherLastName" [(ngModel)]="signUpData.motherLastName"
                     #motherLastName="ngModel" class="form-input-custom" placeholder="Enter Mother's Last Name"
-                    pattern="^[A-Za-z' -]*$" title="Only letters, spaces, hyphens and apostrophes allowed"
+                    pattern="^[A-Za-z' \-]*$" title="Only letters, spaces, hyphens and apostrophes allowed"
                     (ngModelChange)="onTextInput('motherLastName', $event)">
                 <div class="error-message"
                     *ngIf="motherLastName.invalid && (motherLastName.dirty || motherLastName.touched)">
@@ -134,7 +134,7 @@
                 <label class="form-label-custom">Spouse First Name <span class="required-star">*</span></label>
                 <input type="text" name="spouseFirstName" [(ngModel)]="signUpData.spouseFirstName"
                     #spouseFirstName="ngModel" class="form-input-custom" placeholder="Enter Spouse First Name" required
-                    pattern="^[A-Za-z' -]+$" title="Only letters, spaces, hyphens and apostrophes allowed"
+                    pattern="^[A-Za-z' \-]+$" title="Only letters, spaces, hyphens and apostrophes allowed"
                     (ngModelChange)="onTextInput('spouseFirstName', $event)">
                 <div class="error-message"
                     *ngIf="spouseFirstName.invalid && (spouseFirstName.dirty || spouseFirstName.touched)">
@@ -148,7 +148,7 @@
                 <label class="form-label-custom">Spouse Last Name</label>
                 <input type="text" name="spouseLastName" [(ngModel)]="signUpData.spouseLastName"
                     #spouseLastName="ngModel" class="form-input-custom" placeholder="Enter Spouse Last Name"
-                    pattern="^[A-Za-z' -]*$" title="Only letters, spaces, hyphens and apostrophes allowed"
+                    pattern="^[A-Za-z' \-]*$" title="Only letters, spaces, hyphens and apostrophes allowed"
                     (ngModelChange)="onTextInput('spouseLastName', $event)">
                 <div class="error-message"
                     *ngIf="spouseLastName.invalid && (spouseLastName.dirty || spouseLastName.touched)">

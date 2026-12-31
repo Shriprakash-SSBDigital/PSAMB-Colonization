@@ -93,8 +93,8 @@ export class DevtoolsGuardService implements OnDestroy {
   }
 
   private isRestrictedKeyboardShortcut(event: KeyboardEvent): boolean {
-    const key = event.key.toLowerCase();
-    const code = event.code.toLowerCase();
+    const key = event.key?.toLowerCase() ?? '';
+    const code = event.code?.toLowerCase() ?? '';
     const shortcutKey = code.startsWith('key')
       ? code.slice(3)
       : key;

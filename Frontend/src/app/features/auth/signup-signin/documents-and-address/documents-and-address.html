@@ -42,7 +42,7 @@
                             [title]="!canUploadIdDoc() ? 'Please select document type and enter document number first' : ''"
                             (click)="canUploadIdDoc() && idDocInput.click()">Choose File</button>
                         <span class="file-chosen-text" [class.text-muted]="!signUpData.idDocumentFileName">
-                            {{ signUpData.idDocumentFileName || 'No file chosen' }}
+                            {{ signUpData.idDocumentFileName ? 'Uploaded' : 'No file chosen' }}
                         </span>
                         <input #idDocInput type="file" (change)="emitFileSelected($event, 'idDoc')" class="d-none">
                     </div>
@@ -62,7 +62,7 @@
                     <div class="choose-file-container">
                         <button type="button" class="choose-file-btn" (click)="photoInput.click()">Choose File</button>
                         <span class="file-chosen-text" [class.text-muted]="!signUpData.photoFileName">
-                            {{ signUpData.photoFileName || 'No file chosen' }}
+                            {{ signUpData.photoFileName ? 'Uploaded' : 'No file chosen' }}
                         </span>
                         <input #photoInput type="file" (change)="emitFileSelected($event, 'photo')" class="d-none">
                     </div>
@@ -195,7 +195,7 @@
                             (click)="canUploadAddressDoc() && addressDocInput.click()">Choose
                             File</button>
                         <span class="file-chosen-text" [class.text-muted]="!signUpData.addressDocFileName">
-                            {{ signUpData.addressDocFileName || 'No file chosen' }}
+                            {{ signUpData.addressDocFileName ? 'Uploaded' : 'No file chosen' }}
                         </span>
                         <input #addressDocInput type="file" (change)="emitFileSelected($event, 'addressDoc')"
                             class="d-none">

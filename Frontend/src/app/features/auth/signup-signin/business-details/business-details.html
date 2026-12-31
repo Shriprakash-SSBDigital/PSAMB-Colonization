@@ -160,7 +160,7 @@
                                 <button type="button" class="choose-file-btn" (click)="idDocInput.click()">Choose
                                     File</button>
                                 <span class="file-chosen-text" [class.text-muted]="!signUpData.idDocumentFileName">
-                                    {{ signUpData.idDocumentFileName || 'No file chosen' }}
+                                    {{ signUpData.idDocumentFileName ? 'Uploaded' : 'No file chosen' }}
                                 </span>
                                 <input #idDocInput type="file" class="d-none">
                             </div>
